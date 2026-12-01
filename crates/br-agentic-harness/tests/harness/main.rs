@@ -1,6 +1,7 @@
 mod absent_ports;
 mod close;
 mod common;
+mod compaction_lifecycle;
 mod credential;
 mod doubles;
 mod get_mail_files;

@@ -93,7 +93,10 @@ async fn given_a_runner_whose_prompt_tools_and_mails_hold_its_credential_when_a_
         &format!("{{\"mail_id\":\"{id}\"}}"),
     )
     .await?;
-    harness.close(world.instance, RunEnd::Completed).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
 
     let calls = seen.all();
     let (carriers, others): (Vec<&String>, Vec<&String>) =
@@ -127,7 +130,10 @@ async fn given_a_whole_run_when_it_ends_then_only_the_web_access_setting_and_the
         &format!("{{\"mail_id\":\"{id}\"}}"),
     )
     .await?;
-    harness.close(world.instance, RunEnd::Completed).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
 
     let kinds: Vec<&str> = world
         .record

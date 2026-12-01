@@ -8,6 +8,14 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0 (work in progress: the measure, the summary call, the client adapter and the order call come with the upstream minors).
+
+### Changed
+
+- `RunLifecycle::open` takes the `Option<CompactionPolicy>` of the run. A policy whose keep is not zero messages is refused and no run is kept. The policy is kept per instance and never reaches the sandbox port. Breaking.
+- `RunLifecycle::close` gives `Closed`: the compaction reports of the run, whatever the end, and the first failure of close. Breaking.
+- With no sandbox port, an `open` of an instance whose run is open is refused until it is closed, as the intent states for every open; 0.2 answered `Fresh(NoSaveEver)` again.
+
 ## 0.2.0 - 2026-11-26
 
 Breaking minor, to the sealed intent of minor 0.2, on `br-agentic-contract` 0.3.0 and `br-agentic-harness-contract` 0.2.0: the work folder of an agent is kept from one turn to the next only when the turn completed. The crate moves to the tag `br-agentic-harness-contract/v0.2.0`; a runner that uses the harness resolves one copy of the contract.
