@@ -15,6 +15,7 @@ Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-a
 - `Harness::client(inner)` and `ClientAdapter`: observe the calls of the node, keep per agent of a run the last request, the client and the usage.
 - Compaction during a run: the measure at each read, the one summary call (native or text, own sink), the compaction entry first in the read, `Stored` when the node writes it, `NotMade` and `Failed` reports, no second attempt in the run.
 - The summary call reads the judgement of a client of the family as an answer: `ContentBlocked` gives `NotMade(Refused)`, `ReplyUnusable` gives `NotMade(OutputExhausted)` after the output limit and `NotMade(NoSummary)` otherwise; any other client error gives `Failed`.
+- The measure counts the text a client sends for the entries written since and the entries read (the rendering of core), not their JSON form: a 25-character answer adds 6 tokens.
 - `CompactionOrderCall` for `Harness`: the order flow (read, prompt, tools, project, call, add the entry that opens the AI turn, close completed).
 
 ### Changed
