@@ -98,7 +98,7 @@ All ports are public, object-safe (`dyn ThreadPort<F>`, `dyn IncomingPort`, ... 
 
 `RunContext` is `#[non_exhaustive]` and made by `RunContext::new(instance, thread, agent, author, conversation)`: the instance id, the thread reference, the agent identity of the main agent, the author name of the main seat and the conversation id that the thread access gave to the instance (the source conversation of a mail it sends; it is not the thread). The mail gate is not in it. The instance calls the tools port once.
 
-The incoming items are `IncomingItem::Mail(MailItem)` or `IncomingItem::Entry(EntryItem)`; `EntryItem` wraps a human message, a runtime notification or a runtime notice of `br-llm-messages` (`EntryItem::new` refuses any other entry with `InvalidEntryItem`; the wrapper has a name of its own so that it does not clash with `IncomingEntry`). `Cursor` and the mail types (`NewMail`, `MailItem`, `MailDocument`, `Attachment`, `DocumentRef`, `MailId`) keep their names.
+The incoming items are `IncomingItem::Mail(MailItem)` or `IncomingItem::Entry(EntryItem)`; `EntryItem` wraps a human message, a runtime notification, a runtime notice or a Compaction entry of `br-llm-messages` (`EntryItem::new` refuses any other entry with `InvalidEntryItem`; the wrapper has a name of its own so that it does not clash with `IncomingEntry`). `Cursor` and the mail types (`NewMail`, `MailItem`, `MailDocument`, `Attachment`, `DocumentRef`, `MailId`) keep their names.
 
 ## Rules
 
@@ -152,5 +152,5 @@ Left to the implementer, as the intent states: a tool is safe to call from sever
 Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-graph-contract`, `br-llm-messages` and `br-llm-clients-core` on the same git URLs and tags:
 
 ```toml
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
 ```

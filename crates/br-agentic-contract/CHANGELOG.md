@@ -8,6 +8,15 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-01
+
+Breaking minor (a new line in major 0), to the intent of minor 0.4. It follows `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
+
+### Changed
+
+- `EntryItem::new` accepts a Compaction entry (`IncomingEntry::Compaction`) beside a human message, a runtime notification and a runtime notice. The incoming port can give it, and the instance stores it and marks it as read like the other entry items. This library carries the entry and gives it no meaning: `br-llm-messages` defines it, and the rules of that library place it and check what it covers. `InvalidEntryItem` names the Compaction among the accepted kinds.
+- Depends on `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6. The types of these libraries in the public API are the ones of those versions.
+
 ## 0.3.0 - 2026-11-23
 
 Breaking minor, to the sealed intent of minor 0.3. It opens its own line.
