@@ -25,13 +25,19 @@ async fn given_an_open_whose_future_is_dropped_after_the_port_made_the_box_when_
         opened = world.open(&harness) => return Err(format!("the open ended: {opened:?}").into()),
         _ = hold.box_made() => {}
     }
-    let closed = harness.close(world.instance, RunEnd::Completed).await;
+    let closed = harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result();
     let again = world.open(&harness).await;
 
     assert!(closed.is_ok(), "{closed:?}");
     assert!(again.is_ok(), "{again:?}");
     assert_eq!(steps(&world), vec!["open", "open"]);
-    harness.close(world.instance, RunEnd::Completed).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
     assert_eq!(steps(&world), vec!["open", "open", "save", "release"]);
     Ok(())
 }
@@ -49,7 +55,10 @@ async fn given_an_open_whose_future_is_dropped_before_the_port_answers_when_the_
         opened = world.open(&harness) => return Err(format!("the open ended: {opened:?}").into()),
         () = gate.entered() => {}
     }
-    harness.close(world.instance, RunEnd::Cancelled).await?;
+    harness
+        .close(world.instance, RunEnd::Cancelled)
+        .await
+        .into_result()?;
     gate.go();
     let again = world.open(&harness).await;
 
@@ -88,7 +97,7 @@ async fn given_a_close_while_an_open_is_in_flight_when_the_port_answers_a_box_th
         let hold = world.sandbox.hold_next_open();
         let driver = async {
             let boxed = hold.box_made().await;
-            let closed = harness.close(world.instance, end).await;
+            let closed = harness.close(world.instance, end).await.into_result();
             let before = steps(&world);
             hold.proceed();
             (boxed, closed, before)
@@ -129,7 +138,7 @@ async fn given_a_close_while_an_open_is_in_flight_when_the_open_commits_then_the
         harness.close(world.instance, RunEnd::Completed)
     );
 
-    assert!(closed.is_ok());
+    assert!(closed.failure.is_none());
     assert!(
         matches!(opened, Err(ref error) if error.is_refusal()),
         "{opened:?}"
@@ -155,8 +164,8 @@ async fn given_two_closes_while_one_open_is_in_flight_when_the_port_answers_a_bo
         let hold = world.sandbox.hold_next_open();
         let driver = async {
             hold.box_made().await;
-            let one = harness.close(world.instance, first).await;
-            let two = harness.close(world.instance, second).await;
+            let one = harness.close(world.instance, first).await.into_result();
+            let two = harness.close(world.instance, second).await.into_result();
             hold.proceed();
             (one, two)
         };
@@ -182,7 +191,7 @@ async fn given_a_close_while_an_open_is_in_flight_when_the_port_answers_a_fault_
         let harness = world.builder().sandbox(rig.port()).build();
         let driver = async {
             gate.entered().await;
-            let closed = harness.close(world.instance, end).await;
+            let closed = harness.close(world.instance, end).await.into_result();
             gate.go();
             closed
         };
@@ -226,7 +235,7 @@ async fn given_a_close_while_an_open_is_in_flight_when_ending_the_box_fails_then
         let harness = world.builder().sandbox(rig.port()).build();
         let driver = async {
             gate.entered().await;
-            let closed = harness.close(world.instance, end).await;
+            let closed = harness.close(world.instance, end).await.into_result();
             gate.go();
             closed
         };

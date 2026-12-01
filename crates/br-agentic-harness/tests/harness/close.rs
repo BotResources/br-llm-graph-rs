@@ -22,7 +22,10 @@ async fn given_a_run_with_background_commands_when_it_closes_completed_then_the_
     let harness = world.full().build();
     run_with_two_servers(&world, &harness).await?;
 
-    harness.close(world.instance, RunEnd::Completed).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
 
     assert_eq!(
         steps(&world),
@@ -42,7 +45,7 @@ async fn given_a_run_with_background_commands_when_it_closes_failed_or_cancelled
         let world = World::new()?;
         let harness = world.full().build();
         run_with_two_servers(&world, &harness).await?;
-        harness.close(world.instance, end).await?;
+        harness.close(world.instance, end).await.into_result()?;
         let boxed = released_box(&world)?;
 
         assert_eq!(steps(&world), vec!["open", "kill", "kill", "release"]);
@@ -71,7 +74,7 @@ async fn given_work_in_the_folder_when_a_run_closes_then_the_work_is_saved_only_
         let work = FilePath::new("work.txt")?;
         rig.write(&boxed, &work, b"done".to_vec()).await?;
 
-        harness.close(world.instance, end).await?;
+        harness.close(world.instance, end).await.into_result()?;
 
         let saved = world.sandbox.save_of(&world.turn_ref);
         assert_eq!(saved, kept.then(|| vec![(work.clone(), b"done".to_vec())]));
@@ -83,7 +86,9 @@ async fn given_work_in_the_folder_when_a_run_closes_then_the_work_is_saved_only_
             turn_id()?,
             Some(world.turn_ref.turn),
         );
-        let start = harness.open(world.instance, next, Seed::empty()).await?;
+        let start = harness
+            .open(world.instance, next, Seed::empty(), None)
+            .await?;
         let expected = if kept {
             StartKind::Restored {
                 turn: world.turn_ref.turn,
@@ -113,7 +118,7 @@ async fn given_a_process_that_cannot_be_killed_when_the_run_closes_then_the_save
         world.open(&harness).await?;
         harness.track_background(world.instance, ProcessId::new("stuck"))?;
 
-        let closed = harness.close(world.instance, end).await;
+        let closed = harness.close(world.instance, end).await.into_result();
 
         let error = closed.err().ok_or("the close must fail")?;
         assert!(format!("{error:?}").contains(KILL_FAILURE), "{error:?}");
@@ -137,7 +142,10 @@ async fn given_a_folder_that_cannot_be_saved_when_a_completed_run_closes_then_th
         .build();
     world.open(&harness).await?;
 
-    let closed = harness.close(world.instance, RunEnd::Completed).await;
+    let closed = harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result();
 
     let error = closed.err().ok_or("the close must fail")?;
     assert!(format!("{error:?}").contains(SAVE_FAILURE), "{error:?}");
@@ -161,7 +169,10 @@ async fn given_a_save_refused_because_the_turn_has_one_already_when_a_completed_
     world.open(&harness).await?;
     harness.track_background(world.instance, ProcessId::new("p"))?;
 
-    let closed = harness.close(world.instance, RunEnd::Completed).await;
+    let closed = harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result();
 
     assert!(closed.is_ok(), "{closed:?}");
     assert_eq!(seen_steps(&seen), vec!["open", "kill", "save", "release"]);
@@ -181,7 +192,10 @@ async fn given_a_turn_that_closes_twice_when_the_second_save_is_refused_as_alrea
         let file = FilePath::new(&format!("{text}.txt"))?;
         rig.write(&boxed, &file, text.as_bytes().to_vec()).await?;
 
-        let closed = harness.close(world.instance, RunEnd::Completed).await;
+        let closed = harness
+            .close(world.instance, RunEnd::Completed)
+            .await
+            .into_result();
 
         assert!(closed.is_ok(), "{index}: {closed:?}");
     }
@@ -207,7 +221,10 @@ async fn given_a_save_refused_for_another_reason_or_a_near_miss_of_the_already_s
             .build();
         world.open(&harness).await?;
 
-        let closed = harness.close(world.instance, RunEnd::Completed).await;
+        let closed = harness
+            .close(world.instance, RunEnd::Completed)
+            .await
+            .into_result();
 
         let error = closed.err().ok_or("the close must fail")?;
         assert!(error.is_refusal(), "{error:?}");
@@ -234,7 +251,10 @@ async fn given_a_kill_that_fails_and_a_save_that_fails_when_a_completed_run_clos
     world.open(&harness).await?;
     harness.track_background(world.instance, ProcessId::new("stuck"))?;
 
-    let closed = harness.close(world.instance, RunEnd::Completed).await;
+    let closed = harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result();
 
     let error = closed.err().ok_or("the close must fail")?;
     assert!(format!("{error:?}").contains(KILL_FAILURE), "{error:?}");
@@ -250,7 +270,7 @@ async fn given_a_run_with_no_open_box_when_it_closes_then_nothing_is_called_and_
         let world = World::new()?;
         let harness = world.full().build();
 
-        harness.close(world.instance, end).await?;
+        harness.close(world.instance, end).await.into_result()?;
 
         assert!(world.record.calls().is_empty());
     }
@@ -263,9 +283,14 @@ async fn given_two_instances_when_one_closes_then_the_box_of_the_other_stays_ope
     let harness = world.full().build();
     let other = instance_id()?;
     world.open(&harness).await?;
-    harness.open(other, world.turn_ref, Seed::empty()).await?;
+    harness
+        .open(other, world.turn_ref, Seed::empty(), None)
+        .await?;
 
-    harness.close(world.instance, RunEnd::Completed).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
 
     assert_eq!(steps(&world), vec!["open", "open", "save", "release"]);
     harness.track_background(other, ProcessId::new("still-here"))?;

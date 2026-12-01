@@ -169,7 +169,8 @@ async fn given_a_run_that_saw_a_mail_when_it_closes_then_the_mail_set_of_its_thr
 
     harness
         .close(world.instance, br_agentic_harness::RunEnd::Completed)
-        .await?;
+        .await
+        .into_result()?;
 
     let after = call(&files, &files_arguments(id)).await?;
     assert!(after.is_error());

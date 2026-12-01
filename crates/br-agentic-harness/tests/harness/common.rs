@@ -126,7 +126,7 @@ impl World {
 
     pub async fn open(&self, harness: &impl RunLifecycle) -> Result<StartKind, PortError> {
         harness
-            .open(self.instance, self.turn_ref, Seed::empty())
+            .open(self.instance, self.turn_ref, Seed::empty(), None)
             .await
     }
 
