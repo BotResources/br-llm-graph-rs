@@ -70,6 +70,22 @@ async fn given_a_slow_read_at_a_boundary_when_the_tool_run_ends_then_the_next_mo
 }
 
 #[tokio::test(start_paused = true)]
+async fn given_a_read_at_a_boundary_longer_than_the_model_timeout_when_the_tool_run_ends_then_the_next_model_call_does_not_time_out()
+ {
+    let rig = rig_with_noop().with_timeouts(Duration::from_secs(5), Duration::from_secs(5));
+    let spy = Spy::new(&rig);
+    spy.plan_items(vec![Items::Pass, Items::Sleep(Duration::from_secs(60))]);
+    let model = Scripted::new(rounds(1));
+    let node = spied(&rig, &spy, &model);
+
+    let update = Driver::result(&node).await;
+
+    assert_eq!(update.text, "done");
+    assert_eq!(update.steps, Some(2));
+    assert_eq!(model.calls(), 2);
+}
+
+#[tokio::test(start_paused = true)]
 async fn given_reads_that_end_quickly_when_boundaries_pass_then_one_new_read_starts_at_each_boundary()
  {
     let rig = rig_with_noop();
