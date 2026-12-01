@@ -6,10 +6,10 @@ use br_llm_messages::{
 use crate::common::*;
 use crate::kit::*;
 
-const COVERED: &str = "marker-covered-by-the-summary";
-const SUMMARY: &str = "marker-summary-of-the-start";
+pub const COVERED: &str = "marker-covered-by-the-summary";
+pub const SUMMARY: &str = "marker-summary-of-the-start";
 
-fn rig_with_covered_start(limit: u32) -> Rig {
+pub fn rig_with_covered_start(limit: u32) -> Rig {
     let id = ConversationId::from_uuid(uuid()).unwrap();
     let (noop, _) = echo("noop");
     Rig::with_conversation(id, conversation_with(id, COVERED))
@@ -17,11 +17,11 @@ fn rig_with_covered_start(limit: u32) -> Rig {
         .with_step_limit(limit)
 }
 
-fn first_entry(rig: &Rig) -> EntryId {
+pub fn first_entry(rig: &Rig) -> EntryId {
     rig.conversation().turns()[0].as_input().unwrap().entries()[0].id()
 }
 
-fn compaction(agent: AgentId, covers_up_to: EntryId) -> (EntryItem, EntryId) {
+pub fn compaction(agent: AgentId, covers_up_to: EntryId) -> (EntryItem, EntryId) {
     let compaction = Compaction::new(entry_id(), agent, SUMMARY, covers_up_to).unwrap();
     let id = compaction.id();
     (EntryItem::new(IncomingEntry::from(compaction)).unwrap(), id)
@@ -33,7 +33,7 @@ fn deliver_compaction(rig: &Rig) -> EntryId {
     id
 }
 
-fn is_compaction_only_input(turn: &Turn) -> bool {
+pub fn is_compaction_only_input(turn: &Turn) -> bool {
     turn.as_input().is_some_and(|input| {
         input
             .entries()

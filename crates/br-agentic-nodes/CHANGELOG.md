@@ -16,7 +16,7 @@ Breaking minor (a new line in major 0), to the intent of minor 0.5. It follows `
 
 - `Worker::drain_at_start` is removed: `Worker::drain` now reads the incoming port and awaits the read before it drains, at Start and at each boundary.
 - `Drained` gains `compactions_stored` (how many of the stored entries are Compaction entries) and `stored_other_than_compactions()`.
-- Depends on `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
+- Depends on `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6. The tests use `br-llm-clients-mock` 0.7 (dev-dependency) for the Compaction rules of a ReAct agent.
 
 ### Changed
 
