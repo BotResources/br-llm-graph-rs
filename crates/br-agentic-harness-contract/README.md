@@ -110,7 +110,7 @@ let _ = CompactionPolicy { threshold: None, keep: Keep::default(), instructions 
 
 - `Instructions::new(base)` (a blank base is refused with `EmptyInstruction`), `.with_custom(text)` (a blank custom text is no custom text). The base is the runner's text; the harness adds the custom text after it under a heading and never replaces the base.
 - `CompactionPolicy::new(instructions)`, `.with_threshold(ContextTokens)`, `.with_keep(Keep)`. No threshold: the harness never compacts by itself. The threshold is an absolute count of tokens. `Keep` defaults to `Keep::Messages(0)`; a harness of this minor refuses any other keep at open.
-- `CompactOrder::new(instructions)`: a Job that only compacts; no threshold, no keep.
+- `CompactOrder::new(instructions)`: a Job that only compacts; no threshold, no keep. The runner gives it to `CompactionOrderCall::compact(order, &run_context, &label, &snapshot, client, turn)`, beside open and close: no open run, no box, one report.
 - `CompactionReport`: `Stored(StoredCompaction)` (the entry, `covers_up_to`, `before` — absent for an order, the `SummaryKind` `Native` or `Text`, the `Usage` of the summary call when the client gave one), `NotMade { reason }` with `NotMadeReason` `ToolCall`, `Refused`, `OutputExhausted`, `NoSummary`, `NothingToSummarize` (non-exhaustive), or `Failed { error }` with the `PortError`. A report holds no text of the thread and no text of the summary.
 - Condition on the runner author: the base instruction asks the model to give the pending human request word for word and the work that remains. With a keep of zero the summary is all the agent is sent of the earlier thread.
 

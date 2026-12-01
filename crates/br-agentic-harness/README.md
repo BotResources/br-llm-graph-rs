@@ -18,14 +18,15 @@ let harness = Harness::builder(history, prompt, tools)
     .build();
 ```
 
-`history` is a `HarnessHistory`, `prompt` a `PromptPort<F>`, `tools` a `ToolsPort<F>`; they are required. `mail`, `sandbox`, `skills` and `web_access` are optional. For an absent port the harness adds no tool and no prompt text, and does not fail. No mail port: no mail tool and `incoming()` is `None`. No sandbox port: `open` and `close` do nothing to a sandbox, and `open` answers `StartKind::Fresh(FreshReason::NoSaveEver)`. The skills port is kept (`skills()`) and not used in 0.2.
+`history` is a `HarnessHistory`, `prompt` a `PromptPort<F>`, `tools` a `ToolsPort<F>`; they are required. `mail`, `sandbox`, `skills` and `web_access` are optional. For an absent port the harness adds no tool and no prompt text, and does not fail. No mail port: no mail tool, and `incoming()` gives no mail and serves compaction only. No sandbox port: `open` and `close` do nothing to a sandbox, and `open` answers `StartKind::Fresh(FreshReason::NoSaveEver)`. The skills port is kept (`skills()`) and not used in 0.2.
 
 | Accessor | Gives the node |
 |---|---|
 | `history()` | `Arc<dyn ThreadAccess>`: the behaviour of `HarnessHistory`; every entry read or written adds its mail ids to the mail set |
 | `prompt()` | `Arc<dyn PromptPort<F>>`: the prompt of the runner, unchanged |
 | `tools()` | `Arc<dyn ToolsPort<F>>`: the tools of the runner plus the two mail tools |
-| `incoming()` | `Option<Arc<dyn IncomingPort>>`: `items` from the mail port; `mark_read` behind the stored signal |
+| `incoming()` | `Option<Arc<dyn IncomingPort>>`, always `Some` from 0.3: `items` from the mail port, with the compaction entry of the harness first; `mark_read` behind the stored signal (a compaction entry is never passed to the mail port) |
+| `client(inner)` | `Arc<dyn Client>`: the client adapter around the model client of the node (see Compaction) |
 
 `Harness` implements `RunLifecycle`; the runner calls `open(instance, turn, seed, policy)` and `close(instance, end)` towards it; `close` gives `Closed` (the compaction reports of the run and the first failure of close).
 
@@ -52,6 +53,21 @@ Names, texts and answers are those of the mail tools of `br-agentic-nodes` 0.3. 
 - `open` and `close` that meet: a dropped or cancelled `open` leaves no reservation and no box with the harness, so the instance can be opened again and a `close` finds nothing to end. A `close` that arrives while an `open` is in flight does not fail and keeps its end (the first end decides when two arrive); when the port answers that `open` with a box, the harness ends the box by the rule of that end (no background command to stop; save only after `Completed`; then release) and the `open` answers `PortError::Refused`, also when a step of that end fails (the failure of a step is not returned by the `open`). When the port answers the `open` with a fault, nothing is saved or released and the `open` returns the fault. Known limit, left for a later minor: a cancel that lands while the harness ends a box leaves the box open. This covers an `open` whose future is dropped after the port made the box and while the harness ends it (kill, save or release), and a plain `close` whose future is dropped during those steps, because the run is removed from the table before the end steps run. A `close` that met an `open` returns at once and ends nothing: the `open` ends that box, so only the dropped `open` can leave it.
 - Deny by default: into the box go only the seed, the web access setting and the attachments of a mail that passes the gate of `get_mail_files`, and nothing else. The harness never writes the runner credential, a prompt, a tool or a skill file to the box.
 - The harness cannot check three rules of the contract: a runner with internet holds no internal data in the box (runner author), the seed holds no runner credential (runner author), and a provider-side store of the work folder does not go around the per-thread authorization of Threads (provider).
+
+## Compaction
+
+How a runner wires it:
+
+1. Build the node with `harness.client(model_client)`, `harness.incoming()`, `harness.history()`, `harness.prompt()` and `harness.tools()`.
+2. Open the run with `open(instance, turn, seed, Some(policy))`: `CompactionPolicy::new(Instructions::new(base)?.with_custom(custom)).with_threshold(ContextTokens::new(n))`. No policy, or no threshold: the run behaves as in 0.2.
+3. Read the reports in the `Closed` that `close` gives.
+4. For a Job that only compacts: `harness.compact(CompactOrder::new(instructions), &run_context, &label, &snapshot, client, turn_id)` (`CompactionOrderCall`); no `open`, no `close`.
+
+- The client adapter passes each call unchanged with the sink of the caller and gives the outcome back unchanged. It keeps, per agent of a run, the last request, the client below it and the usage of a successful answer. It relates a call to its agent by the reply entry that the node opened through `history().open_response`, and to its run by the thread of the `TurnRef` given at `open`; a call it cannot relate is passed on and not kept. What is kept is dropped at `close`.
+- The measure, at each read of a run whose policy holds a threshold (a read starts with the batch that has no cursor): input + cache read + cache write + output tokens of the last kept call, plus the characters of what the history adapter saw written since and of the items of this read, divided by four. The characters are those of the JSON form of an entry (an over-estimate: ids count), and of the subject, body and attachment names of a mail. No kept call, or no usage: no measure.
+- Above the threshold, the read makes one summary call on the kept client: the kept request's system prompt, tools and thread followed by the entries written since, plain output, and the instruction (base, then `## Additional instructions` and the custom text). Native (`with_compaction`) when the client's capabilities declare compaction, else text (`with_last_user_text` and `with_tool_calls_forbidden`). Its own sink discards every delta.
+- The compaction entry (summary, `covers_up_to` the last entry of that thread, replay material and producer for a native summary) is the first item of the read, before the mail; it comes again at each read until the node marks it. `Stored` is reported when the node writes it through the history adapter; an entry never written by `close` is `Failed`. After `NotMade` or `Failed` the run makes no other summary call; after a mark it measures again from a later call. A call that fails (a context too long included) keeps no usage, so it starts no compaction. A compaction never fails the read.
+- The order call reads the thread, takes the prompt and the tools (with the mail tools) of the agent, projects the thread for the agent, makes the summary call on the given client, adds the compaction entry as the first entry of the given AI turn, and closes that turn completed. An empty projection is `NothingToSummarize`, with no call.
 
 ## Not in 0.2
 

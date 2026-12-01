@@ -15,6 +15,7 @@ Breaking minor 0.3 of the run lifecycle, to the draft intent of minor 0.3: compa
 - `CompactionPolicy` (optional automatic threshold, keep, instructions), `CompactOrder`, `Instructions` (base, never blank, and optional custom), `EmptyInstruction`, `ContextTokens`, `Keep` (`Messages(n)`, default zero, non-exhaustive). Each is made by a constructor.
 - `CompactionReport` (`Stored`, `NotMade`, `Failed`), `StoredCompaction`, `SummaryKind` (`Native`, `Text`), `NotMadeReason` (`ToolCall`, `Refused`, `OutputExhausted`, `NoSummary`, `NothingToSummarize`; non-exhaustive).
 - `Closed`: the compaction reports of a run and the first failure of close.
+- `CompactionOrderCall<F>`: the compaction order call, `compact(order, context, label, snapshot, client, turn) -> CompactionReport`. New dependency: `br-llm-clients-core` 0.6 (the `Client` of the call).
 - Re-exports of `EntryId` and `Usage` of `br-llm-messages`.
 
 ### Changed
