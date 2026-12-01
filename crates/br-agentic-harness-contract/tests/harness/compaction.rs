@@ -52,6 +52,7 @@ fn given_a_policy_when_a_threshold_and_a_keep_are_set_then_it_holds_them() -> Re
 
     assert_eq!(policy.threshold(), Some(ContextTokens::new(150_000)));
     assert_eq!(policy.threshold().map(ContextTokens::get), Some(150_000));
+    assert_eq!(ContextTokens::from(150_000), ContextTokens::new(150_000));
     assert_eq!(policy.keep(), Keep::Messages(4));
     assert!(!policy.keep().is_zero());
     Ok(())
