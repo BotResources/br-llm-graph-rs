@@ -8,12 +8,19 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
-Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0 (work in progress: the measure, the summary call, the client adapter and the order call come with the upstream minors).
+Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0, `br-agentic-contract` 0.4.0, `br-llm-messages` 2.2.0 and `br-llm-clients-core` 0.6.0. During development the three upstream crates are reached through `[patch]` entries to sibling worktrees; the tags move before release.
+
+### Added
+
+- `Harness::client(inner)` and `ClientAdapter`: observe the calls of the node, keep per agent of a run the last request, the client and the usage.
+- Compaction during a run: the measure at each read, the one summary call (native or text, own sink), the compaction entry first in the read, `Stored` when the node writes it, `NotMade` and `Failed` reports, no second attempt in the run.
+- `CompactionOrderCall` for `Harness`: the order flow (read, prompt, tools, project, call, add the entry that opens the AI turn, close completed).
 
 ### Changed
 
 - `RunLifecycle::open` takes the `Option<CompactionPolicy>` of the run. A policy whose keep is not zero messages is refused and no run is kept. The policy is kept per instance and never reaches the sandbox port. Breaking.
 - `RunLifecycle::close` gives `Closed`: the compaction reports of the run, whatever the end, and the first failure of close. Breaking.
+- `incoming()` is always `Some`: with no mail port it gives no mail and serves compaction only.
 - With no sandbox port, an `open` of an instance whose run is open is refused until it is closed, as the intent states for every open; 0.2 answered `Fresh(NoSaveEver)` again.
 
 ## 0.2.0 - 2026-11-26

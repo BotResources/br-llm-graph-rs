@@ -46,7 +46,10 @@ impl Client for ClientAdapter {
                         instance,
                         request: Arc::new(request.clone()),
                         client: Arc::clone(&self.inner),
-                        usage: outcome.report().usage().cloned(),
+                        usage: outcome
+                            .result()
+                            .ok()
+                            .and_then(|_| outcome.report().usage().cloned()),
                         since: Vec::new(),
                     },
                 );
