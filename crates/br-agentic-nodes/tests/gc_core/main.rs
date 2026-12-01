@@ -5,6 +5,7 @@
 mod common;
 
 mod access;
+mod compaction;
 mod counters;
 mod end;
 mod endings;

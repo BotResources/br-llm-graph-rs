@@ -6,7 +6,7 @@ use br_graph_contract::{CancelView, CreateFuture, Fields, Instance, InstanceId, 
 use crate::client::FallbackList;
 use crate::config::{AuthorSource, Common, Ports, Settings};
 use crate::fault::Stop;
-use crate::pass::PassEnd;
+use crate::pass::{PassEnd, Restore};
 use crate::run::{Body, run};
 use crate::seats::{SeatSpec, Seats};
 use crate::slot::Slot;
@@ -75,14 +75,14 @@ impl<F: Fields> Body<F> for ReactBody<F> {
         snapshot: &F,
     ) -> Result<F::Update, Stop> {
         let mut slot = Slot::new(self.fallback.clone());
-        let end = match worker.restored() {
+        let end = match worker.restored(Restore::PassCompactionOnlyInputTurns) {
             Some(end) => end,
             None => loop {
                 let end = worker.pass(&mut slot).await?;
                 if matches!(end, PassEnd::Final(_))
                     && worker.has_incoming()
                     && worker.steps_remaining() > 0
-                    && worker.drain().await?.stored > 0
+                    && worker.drain().await?.stored_other_than_compactions()
                 {
                     continue;
                 }

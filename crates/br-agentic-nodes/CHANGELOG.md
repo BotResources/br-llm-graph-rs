@@ -8,9 +8,25 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-01
+
+Breaking minor (a new line in major 0), to the intent of minor 0.5. It follows `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
+
+### Breaking
+
+- `Worker::drain_at_start` is removed: `Worker::drain` now reads the incoming port and awaits the read before it drains, at Start and at each boundary.
+- `Drained` gains `compactions_stored` (how many of the stored entries are Compaction entries) and `stored_other_than_compactions()`.
+- Depends on `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
+
 ### Changed
 
-- The incoming read is awaited at each boundary. At Start, after a tool run and after the closure of the AI turn of a final response (the drain of "Validated" in a generator-critic), the instance reads the incoming port, awaits that read, then drains the queue, before the next model call. Before, only the read at Start was awaited and the other boundaries started a read beside the loop and drained what an earlier read had given. An item that the incoming port gives is now stored before the next model call. The read is outside the timeout of a model call, and a cancel drops it.
+- The incoming read is awaited at each boundary. At Start, after a tool run and after the closure of the AI turn of a final response (the drain of "Validated" in a generator-critic), the instance reads the incoming port, awaits that read, then drains the queue, before the next model call. Before, only the read at Start was awaited and the other boundaries started a read beside the loop and drained what an earlier read had given. The read is outside the timeout of a model call, and a cancel drops it.
+
+### Added
+
+- A Compaction entry that the incoming port gives is stored like any other incoming item, whole: in the open AI turn after a tool run, in a new input turn when no AI turn is open, and marked as read after it is stored. The copy keeps it, so the next projection for its agent starts at the checkpoint, as `br-llm-messages` states.
+- ReAct agent: a drain after a final response that stores only Compaction entries starts no new pass. At Start, an input turn that holds only Compaction entries is not counted when the instance looks for a final response or a `BudgetExhausted` turn to end with no step.
+- Generator-critic: a Compaction entry is stored under the generator as any item that is not a request item. It counts as a stored item (at Start it makes the first pass run; after "Validated" it starts a new pass), and the round counter and the programmatic-refusal counter do not change. The critic's projection holds no Compaction entry.
 
 ## 0.4.1 - 2026-11-25
 

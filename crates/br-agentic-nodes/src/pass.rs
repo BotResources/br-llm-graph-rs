@@ -1,4 +1,4 @@
-use br_llm_messages::{ClosureReason, ModelResponse, TurnEntry, TurnId};
+use br_llm_messages::{ClosureReason, IncomingEntry, ModelResponse, Turn, TurnEntry, TurnId};
 
 use crate::fault::{Fault, Stop};
 use crate::slot::Slot;
@@ -24,9 +24,35 @@ impl PassEnd {
     }
 }
 
+/// Which turn Start reads to find a response restored from the thread.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Restore {
+    /// The last turn of the conversation (a generator-critic).
+    LastTurn,
+    /// The last turn before the input turns that hold only Compaction entries (a ReAct agent).
+    PassCompactionOnlyInputTurns,
+}
+
+fn compaction_only(turn: &Turn) -> bool {
+    turn.as_input().is_some_and(|input| {
+        !input.entries().is_empty()
+            && input
+                .entries()
+                .iter()
+                .all(|entry| matches!(entry, IncomingEntry::Compaction(_)))
+    })
+}
+
 impl Worker<'_> {
-    pub(crate) fn restored(&self) -> Option<PassEnd> {
-        let last = self.session.conversation().turns().last()?.as_ai()?;
+    pub(crate) fn restored(&self, restore: Restore) -> Option<PassEnd> {
+        let turns = self.session.conversation().turns();
+        let last = match restore {
+            Restore::LastTurn => turns.last(),
+            Restore::PassCompactionOnlyInputTurns => {
+                turns.iter().rev().find(|turn| !compaction_only(turn))
+            }
+        }?
+        .as_ai()?;
         if last.agent() != self.context.agent {
             return None;
         }

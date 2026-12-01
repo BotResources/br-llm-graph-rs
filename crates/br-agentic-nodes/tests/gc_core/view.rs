@@ -34,6 +34,7 @@ fn incoming_text(entry: &IncomingEntry) -> String {
         }
         IncomingEntry::RuntimeNotice(notice) => format!("notice:{}", notice.text()),
         IncomingEntry::AgentMail(_) => "mail".to_owned(),
+        IncomingEntry::Compaction(compaction) => format!("compaction:{}", compaction.summary()),
         _ => "in:?".to_owned(),
     }
 }
@@ -62,6 +63,7 @@ fn entry_text(entry: &TurnEntry) -> Option<String> {
             Some(incoming_text(&IncomingEntry::from(message.clone())))
         }
         TurnEntry::RuntimeNotice(notice) => Some(format!("notice:{}", notice.text())),
+        TurnEntry::Compaction(compaction) => Some(format!("compaction:{}", compaction.summary())),
         TurnEntry::TurnClosure(_) => None,
         _ => Some("?".to_owned()),
     }

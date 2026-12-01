@@ -11,7 +11,7 @@ use super::{
 use crate::config::Common;
 use crate::drain::Drained;
 use crate::fault::{Fault, Stop};
-use crate::pass::PassEnd;
+use crate::pass::{PassEnd, Restore};
 use crate::run::Body;
 use crate::seats::{SeatSpec, Seats};
 use crate::slot::Slot;
@@ -247,7 +247,7 @@ impl<F: Fields> Body<F> for GcBody<F> {
             position: worker.counters.rounds,
             keep_position: None,
         };
-        let mut ended = worker.restored();
+        let mut ended = worker.restored(Restore::LastTurn);
         let finish = loop {
             let end = match ended.take() {
                 Some(end) => end,
