@@ -150,7 +150,7 @@ pub(crate) async fn summarize(
     let request = request(&input, kind == SummaryKind::Native)?;
     let mut sink = OwnSink;
     let (report, result) = client.call(&request, &mut sink).await.into_parts();
-    let response = result.map_err(|error: ClientError| Unmade::Failed(PortError::fault(error)))?;
+    let response = result.map_err(unmade_of)?;
     let (summary, replay) = summary_of(&response, kind).map_err(Unmade::NotMade)?;
     let mut entry = Compaction::new(new_entry_id()?, agent, summary, covers_up_to)
         .map_err(|error| Unmade::Failed(PortError::fault(error)))?;
@@ -168,4 +168,21 @@ pub(crate) async fn summarize(
         kind,
         usage: report.usage().cloned(),
     })
+}
+
+/// A client of the family judges an answer before it gives it: a refusal or a filtering with
+/// nothing to show is `ContentBlocked`, and an answer with no content is `ReplyUnusable`. Both
+/// are answers of the model, not faults, so they give the reasons the answer would give.
+fn unmade_of(error: ClientError) -> Unmade {
+    match error {
+        ClientError::ContentBlocked => Unmade::NotMade(NotMadeReason::Refused),
+        ClientError::ReplyUnusable { ending } => Unmade::NotMade(match ending {
+            ResponseEnding::OutputExhaustion { .. } => NotMadeReason::OutputExhausted,
+            ResponseEnding::Refusal { .. } | ResponseEnding::Filtering { .. } => {
+                NotMadeReason::Refused
+            }
+            _ => NotMadeReason::NoSummary,
+        }),
+        error => Unmade::Failed(PortError::fault(error)),
+    }
 }

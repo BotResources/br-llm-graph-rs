@@ -1,7 +1,5 @@
-use std::collections::VecDeque;
 use std::error::Error;
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::sync::Arc;
 
 use br_agentic_contract::{AiTurnRef, IncomingItem, IncomingPort, ThreadAccess};
 use br_agentic_harness::{
@@ -9,20 +7,21 @@ use br_agentic_harness::{
 };
 use br_agentic_harness_contract::Seed;
 use br_llm_clients_core::{
-    BoxFuture, CacheRequirement, CallOutcome, CallReport, Capabilities, CapabilitiesSpec, Client,
-    ClientError, ClientRequest, ClientSettings, OutputMode, ReasoningLevel, StreamSink,
+    BoxFuture, CacheRequirement, CallOutcome, Capabilities, CapabilitiesSpec, Client, ClientError,
+    ClientRequest, ClientSettings, OutputMode, ReasoningLevel, StreamSink,
 };
+use br_llm_clients_mock::{MockClient, Reply, Sketch};
 use br_llm_messages::{
     BlockId, CompactionBlock, ContentBlock, EntryId, HumanId, HumanMessage, IncomingEntry,
-    InputTurn, ModelName, ModelResponse, OpaqueJson, PlainBlock, ReplayFormat, ReplayMaterial,
-    ReplayPayload, ResponseEnding, ResponseMetadata, RuntimeToolCall, TextBlock, ToolName, TurnId,
-    Usage,
+    InputTurn, ModelName, ModelResponse, PlainBlock, ReplayFormat, ReplayMaterial, ReplayPayload,
+    ResponseEnding, ResponseMetadata, TextBlock, TurnId, Usage,
 };
 
 use crate::common::*;
 
 pub const BASE: &str = "Summarize the conversation. Quote the pending human request word for word.";
 pub const SUMMARY: &str = "The human asked for a report; the agent wrote half of it.";
+const MODEL: &str = "scripted-model";
 
 /// One answer that the scripted client gives.
 pub enum Answer {
@@ -36,6 +35,8 @@ pub enum Answer {
         usage: u64,
     },
     Refusal,
+    /// A refusal that still holds text: the client gives it as an answer.
+    RefusalWithText,
     CutText,
     Native {
         summary: String,
@@ -46,42 +47,83 @@ pub enum Answer {
     TooLong,
 }
 
-/// A model client double: it answers `capabilities`, serves the scripted answers in order, and
-/// records every request it receives.
+/// The model client of the compaction tests: a `MockClient` of br-llm-clients-mock, built with
+/// the capabilities of the test and scripted with one reply per answer, in order. The mock
+/// names no provider in its report; `Scripted` names one, as a provider library does, unless
+/// it is built `unnamed`.
 pub struct Scripted {
-    compaction: bool,
-    answers: Mutex<VecDeque<Answer>>,
-    requests: Mutex<Vec<ClientRequest>>,
-    settings: ClientSettings,
+    mock: MockClient,
+    provider: Option<&'static str>,
 }
 
 impl Scripted {
     pub fn new(compaction: bool, answers: Vec<Answer>) -> Result<Arc<Self>, Box<dyn Error>> {
-        Ok(Arc::new(Self {
+        Self::build(compaction, answers, Some("scripted"))
+    }
+
+    /// A client whose call report names no provider.
+    pub fn unnamed(compaction: bool, answers: Vec<Answer>) -> Result<Arc<Self>, Box<dyn Error>> {
+        Self::build(compaction, answers, None)
+    }
+
+    fn build(
+        compaction: bool,
+        answers: Vec<Answer>,
+        provider: Option<&'static str>,
+    ) -> Result<Arc<Self>, Box<dyn Error>> {
+        let settings = ClientSettings::new(
+            ModelName::new(MODEL)?,
+            ReasoningLevel::Off,
+            CacheRequirement::NotRequired,
+            CapabilitiesSpec::max_output_tokens_of(std::num::NonZeroU32::MIN),
+        );
+        let capabilities = Capabilities::new(CapabilitiesSpec {
             compaction,
-            answers: Mutex::new(answers.into()),
-            requests: Mutex::new(Vec::new()),
-            settings: ClientSettings::new(
-                ModelName::new("scripted-model")?,
-                ReasoningLevel::Off,
-                CacheRequirement::NotRequired,
-                CapabilitiesSpec::max_output_tokens_of(std::num::NonZeroU32::MIN),
-            ),
-        }))
+            ..CapabilitiesSpec::everything()
+        })?;
+        let mock = MockClient::new(settings, capabilities);
+        for answer in answers {
+            mock.push_reply(reply(answer)?);
+        }
+        Ok(Arc::new(Self { mock, provider }))
     }
 
     pub fn requests(&self) -> Vec<ClientRequest> {
-        self.requests
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.mock
+            .log()
+            .iter()
+            .map(|call| call.request().clone())
+            .collect()
+    }
+}
+
+impl Client for Scripted {
+    fn call<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(async move {
+            let outcome = self.mock.call(request, sink).await;
+            let Some(provider) = self.provider else {
+                return outcome;
+            };
+            let (report, result) = outcome.into_parts();
+            let report = report.with_provider(provider);
+            match result {
+                Ok(response) => CallOutcome::success(report.clone(), response)
+                    .unwrap_or_else(|_| CallOutcome::failure(report, ClientError::Transport)),
+                Err(error) => CallOutcome::failure(report, error),
+            }
+        })
     }
 
-    fn next(&self) -> Option<Answer> {
-        self.answers
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .pop_front()
+    fn settings(&self) -> &ClientSettings {
+        self.mock.settings()
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.mock.capabilities()
     }
 }
 
@@ -89,61 +131,45 @@ fn block_id() -> Result<BlockId, br_llm_messages::Error> {
     BlockId::from_uuid(uuid())
 }
 
-fn outcome(answer: Answer, entry: EntryId) -> Result<CallOutcome, Box<dyn Error>> {
+fn sketch(usage: Usage) -> Sketch {
+    Sketch::new().usage(usage).model(MODEL)
+}
+
+fn reply(answer: Answer) -> Result<Reply, Box<dyn Error>> {
     let usage = Usage::of_input_tokens(40).with_output_tokens(10);
-    let report = CallReport::new(Duration::from_millis(1))
-        .with_usage(usage.clone())
-        .with_model(ModelName::new("scripted-model")?)
-        .with_provider("scripted");
-    let (blocks, ending, usage) = match answer {
-        Answer::Fails => {
-            return Ok(CallOutcome::failure(report, ClientError::Transport));
-        }
-        Answer::TooLong => {
-            return Ok(CallOutcome::failure(
-                report,
-                ClientError::ContextTooLong { limit: None },
-            ));
-        }
+    let model = ModelName::new(MODEL)?;
+    let built = match answer {
+        Answer::Fails => Reply::failure(ClientError::Transport)
+            .model(model)
+            .build()?,
+        Answer::TooLong => Reply::failure(ClientError::ContextTooLong { limit: None })
+            .model(model)
+            .build()?,
         Answer::Text { text, usage } => {
-            let usage = Usage::of_input_tokens(usage).with_output_tokens(0);
-            let report = CallReport::new(Duration::from_millis(1))
-                .with_usage(usage.clone())
-                .with_model(ModelName::new("scripted-model")?)
-                .with_provider("scripted");
-            let response = ModelResponse::new(
-                entry,
-                vec![ContentBlock::Text(TextBlock::new(block_id()?, text)?)],
-                ResponseEnding::finished(),
-                ResponseMetadata::new().with_usage(usage),
-            )?;
-            return Ok(CallOutcome::success(report, response)?);
+            Reply::success(sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).text(text))
+                .build()?
         }
-        Answer::ToolCallOf { usage } => (
-            vec![ContentBlock::RuntimeToolCall(RuntimeToolCall::new(
-                block_id()?,
-                ToolName::new("lookup")?,
-                OpaqueJson::parse("{}")?,
-            )?)],
-            ResponseEnding::tool_use(),
-            Usage::of_input_tokens(usage).with_output_tokens(0),
-        ),
-        Answer::ToolCall => (
-            vec![ContentBlock::RuntimeToolCall(RuntimeToolCall::new(
-                block_id()?,
-                ToolName::new("lookup")?,
-                OpaqueJson::parse("{}")?,
-            )?)],
-            ResponseEnding::tool_use(),
-            usage,
-        ),
-        Answer::Refusal => (Vec::new(), ResponseEnding::refusal(), usage),
-        Answer::CutText => (
-            vec![ContentBlock::Text(TextBlock::new(block_id()?, SUMMARY)?)],
-            ResponseEnding::output_exhaustion(),
-            usage,
-        ),
-        Answer::Empty => (Vec::new(), ResponseEnding::finished(), usage),
+        Answer::ToolCall => Reply::success(sketch(usage).tool_call("lookup", "{}")).build()?,
+        Answer::ToolCallOf { usage } => Reply::success(
+            sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).tool_call("lookup", "{}"),
+        )
+        .build()?,
+        Answer::Refusal => {
+            Reply::success(sketch(usage).ending(ResponseEnding::refusal())).build()?
+        }
+        Answer::RefusalWithText => Reply::success(
+            sketch(usage)
+                .text("I will not summarize this.")
+                .ending(ResponseEnding::refusal()),
+        )
+        .build()?,
+        Answer::CutText => Reply::success(
+            sketch(usage)
+                .text(SUMMARY)
+                .ending(ResponseEnding::output_exhaustion()),
+        )
+        .build()?,
+        Answer::Empty => Reply::success(sketch(usage)).build()?,
         Answer::Native { summary, replay } => {
             let mut block = CompactionBlock::new(block_id()?, summary)?;
             if replay {
@@ -152,57 +178,16 @@ fn outcome(answer: Answer, entry: EntryId) -> Result<CallOutcome, Box<dyn Error>
                     ReplayPayload::text("signature"),
                 ));
             }
-            (
+            let response = ModelResponse::new(
+                EntryId::from_uuid(uuid())?,
                 vec![ContentBlock::Compaction(block)],
                 ResponseEnding::finished(),
-                usage,
-            )
+                ResponseMetadata::new().with_usage(usage).with_model(model),
+            )?;
+            Reply::success(response).build()?
         }
     };
-    let response = ModelResponse::new(
-        entry,
-        blocks,
-        ending,
-        ResponseMetadata::new().with_usage(usage.clone()),
-    )?;
-    let report = CallReport::new(Duration::from_millis(1))
-        .with_usage(usage)
-        .with_model(ModelName::new("scripted-model")?)
-        .with_provider("scripted");
-    Ok(CallOutcome::success(report, response)?)
-}
-
-impl Client for Scripted {
-    fn call<'a>(
-        &'a self,
-        request: &'a ClientRequest,
-        _sink: &'a mut dyn StreamSink,
-    ) -> BoxFuture<'a, CallOutcome> {
-        Box::pin(async move {
-            self.requests
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(request.clone());
-            let answer = self.next().unwrap_or(Answer::Fails);
-            outcome(answer, request.reply_entry()).unwrap_or_else(|_| {
-                CallOutcome::failure(
-                    CallReport::new(Duration::from_millis(1)),
-                    ClientError::Transport,
-                )
-            })
-        })
-    }
-
-    fn settings(&self) -> &ClientSettings {
-        &self.settings
-    }
-
-    fn capabilities(&self) -> Capabilities {
-        let mut spec = CapabilitiesSpec::nothing();
-        spec.tools = true;
-        spec.compaction = self.compaction;
-        Capabilities::normalized(spec)
-    }
+    Ok(built)
 }
 
 pub fn policy(threshold: u64) -> Result<CompactionPolicy, Box<dyn Error>> {
@@ -228,6 +213,13 @@ impl Rig {
         answers: Vec<Answer>,
         policy: Option<CompactionPolicy>,
     ) -> Result<Self, Box<dyn Error>> {
+        Self::open_with(Scripted::new(compaction, answers)?, policy).await
+    }
+
+    pub async fn open_with(
+        scripted: Arc<Scripted>,
+        policy: Option<CompactionPolicy>,
+    ) -> Result<Self, Box<dyn Error>> {
         let world = World::new()?;
         let harness = world
             .builder()
@@ -236,7 +228,6 @@ impl Rig {
         harness
             .open(world.instance, world.turn_ref, Seed::empty(), policy)
             .await?;
-        let scripted = Scripted::new(compaction, answers)?;
         let client = harness.client(scripted.clone() as Arc<dyn Client>);
         let incoming = harness.incoming().ok_or("no incoming adapter")?;
         let history = harness.history();
