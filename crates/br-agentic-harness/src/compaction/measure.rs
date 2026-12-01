@@ -16,16 +16,12 @@ fn estimate(characters: usize) -> u64 {
     u64::try_from(characters / 4).unwrap_or(u64::MAX)
 }
 
-fn usage_total(usage: &Usage) -> u64 {
-    [
-        usage.input_tokens(),
-        usage.cache_read_input_tokens(),
-        usage.cache_creation_input_tokens(),
-        usage.output_tokens(),
-    ]
-    .into_iter()
-    .flatten()
-    .fold(0, u64::saturating_add)
+/// The context size that the last call reports: its input tokens. In the client family the
+/// input count already holds the cache read and cache write tokens (they are parts of it), so
+/// they are not added again. The output of that call is not taken from the usage: its text is
+/// in the history now and is counted with what was written since.
+fn reported_context(usage: &Usage) -> Option<u64> {
+    usage.input_tokens()
 }
 
 fn json_characters(json: &OpaqueJson) -> usize {
@@ -170,13 +166,13 @@ fn read_characters(kept: &Kept, read: &[IncomingItem]) -> usize {
     mails + read_entry_characters(kept, entries)
 }
 
-/// The context of the agent: the usage of its last model call (input, cache read, cache write
-/// and output tokens), plus the estimate of the text written since and of the items of this
-/// read. The text is what a client sends: the text of the messages, the arguments of the tool
+/// The context of the agent: the input tokens of its last model call (cache read and cache
+/// write included, once), plus the estimate of the text written since (its answer included)
+/// and of the items of this read. The text is what a client sends: the text of the messages, the arguments of the tool
 /// calls, the content of the tool results, the summaries, the thinking where it is sent.
-/// None when the last call gave no usage.
+/// None when the last call reported no input tokens.
 pub(crate) fn measure(kept: &Kept, read: &[IncomingItem]) -> Option<ContextTokens> {
-    let usage = usage_total(kept.usage.as_ref()?);
+    let usage = reported_context(kept.usage.as_ref()?)?;
     let added = written_characters(kept) + read_characters(kept, read);
     Some(ContextTokens::new(usage.saturating_add(estimate(added))))
 }
