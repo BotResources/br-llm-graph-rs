@@ -7,6 +7,7 @@ mod lifecycle;
 mod mail;
 pub mod memory;
 mod open;
+mod order_call;
 mod path;
 mod sandbox;
 mod save;
@@ -16,9 +17,9 @@ mod start;
 mod turn;
 
 pub use br_agentic_contract::{
-    Cursor, IncomingBatch, IncomingContext, IncomingItem, InstanceId, MailDocument, MailId,
-    NewMail, PortError, PortFuture, PromptPort, RunContext, Site, ThreadAccess, ThreadRef,
-    ToolsPort, WebAccess,
+    AgentLabel, Cursor, Fields, IncomingBatch, IncomingContext, IncomingItem, InstanceId,
+    MailDocument, MailId, NewMail, PortError, PortFuture, PromptPort, RunContext, Site,
+    ThreadAccess, ThreadRef, ToolsPort, WebAccess,
 };
 pub use br_llm_messages::{AgentId, EntryId, TurnId, Usage};
 pub use compaction::{
@@ -30,6 +31,7 @@ pub use history::{HarnessHistory, StoredAnswer};
 pub use lifecycle::{RunEnd, RunLifecycle};
 pub use mail::MailPort;
 pub use open::{OpenRequest, Opened};
+pub use order_call::CompactionOrderCall;
 pub use path::{FilePath, InvalidFilePath};
 pub use sandbox::{
     BoxId, Command, CommandResult, InvalidCommand, ProcessId, RunMode, RunOutcome, SandboxPort,
