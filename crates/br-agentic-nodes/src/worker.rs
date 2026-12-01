@@ -9,7 +9,6 @@ use crate::fault::Fault;
 use crate::ids::entry_id;
 use crate::limits::{StepLimit, Steps, Timeouts};
 use crate::queue::Queue;
-use crate::read::RunningRead;
 use crate::session::Session;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -29,7 +28,6 @@ pub struct Worker<'a> {
     pub(crate) incoming: Option<Arc<dyn IncomingPort>>,
     pub(crate) context: IncomingContext,
     pub(crate) queue: Queue,
-    pub(crate) read: Option<RunningRead>,
     pub(crate) author: Option<Author>,
     pub(crate) system: Option<PlainText>,
     pub(crate) shape: Option<StructuredShape>,
@@ -59,7 +57,6 @@ impl<'a> Worker<'a> {
             incoming: parts.incoming,
             context: parts.context,
             queue: Queue::new(),
-            read: None,
             author: None,
             system: None,
             shape: None,

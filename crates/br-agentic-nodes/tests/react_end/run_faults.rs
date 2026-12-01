@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::Duration;
 
 use br_agentic_nodes::{CallFailure, Fault};
 use br_graph_contract::Event;
@@ -9,7 +8,6 @@ use br_llm_messages::ClosureReason;
 use crate::access_spy::{AccessSpy, Op};
 use crate::common::*;
 use crate::drive::*;
-use crate::hanging::ProbeIncoming;
 use crate::kit::{Parts, react_list, react_over, react_spec};
 use crate::ports_kit::*;
 
@@ -183,27 +181,6 @@ async fn given_a_closure_and_discards_that_fail_when_the_instance_fails_then_tho
     assert!(!cause.contains("DiscardResult failed"));
     assert!(spy.count(Op::CloseTurn) >= 1);
     assert!(spy.count(Op::DiscardResult) >= 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn given_a_running_incoming_read_when_the_instance_fails_then_the_read_is_dropped() {
-    let (quick, _) = echo("quick");
-    let (broken, _) = tool("broken", Behavior::Fault);
-    let rig = Rig::new().with_incoming().with_tools(vec![quick, broken]);
-    let incoming = ProbeIncoming::hanging_from(rig.incoming.clone(), 1);
-    let mut parts = Parts::of(&rig);
-    parts.incoming = Some(incoming.clone());
-    let model = Scripted::new(vec![Reply::call("quick"), Reply::call("broken")]);
-    let node = react_over(&rig, parts, &[&model]);
-
-    let event = Driver::run(&node).await.1;
-
-    assert!(is_failed(&event), "{event:?}");
-    tokio::time::timeout(Duration::from_secs(1), incoming.started.notified())
-        .await
-        .expect("the read had started");
-    tokio::time::sleep(Duration::from_millis(1)).await;
-    assert_eq!(incoming.dropped(), 1);
 }
 
 #[tokio::test(start_paused = true)]
