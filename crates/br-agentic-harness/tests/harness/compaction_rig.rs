@@ -26,11 +26,21 @@ pub const SUMMARY: &str = "The human asked for a report; the agent wrote half of
 
 /// One answer that the scripted client gives.
 pub enum Answer {
-    Text { text: String, usage: u64 },
+    Text {
+        text: String,
+        usage: u64,
+    },
     ToolCall,
+    /// A tool call whose report gives `usage` input tokens.
+    ToolCallOf {
+        usage: u64,
+    },
     Refusal,
     CutText,
-    Native { summary: String, replay: bool },
+    Native {
+        summary: String,
+        replay: bool,
+    },
     Empty,
     Fails,
     TooLong,
@@ -109,6 +119,15 @@ fn outcome(answer: Answer, entry: EntryId) -> Result<CallOutcome, Box<dyn Error>
             )?;
             return Ok(CallOutcome::success(report, response)?);
         }
+        Answer::ToolCallOf { usage } => (
+            vec![ContentBlock::RuntimeToolCall(RuntimeToolCall::new(
+                block_id()?,
+                ToolName::new("lookup")?,
+                OpaqueJson::parse("{}")?,
+            )?)],
+            ResponseEnding::tool_use(),
+            Usage::of_input_tokens(usage).with_output_tokens(0),
+        ),
         Answer::ToolCall => (
             vec![ContentBlock::RuntimeToolCall(RuntimeToolCall::new(
                 block_id()?,
@@ -144,8 +163,12 @@ fn outcome(answer: Answer, entry: EntryId) -> Result<CallOutcome, Box<dyn Error>
         entry,
         blocks,
         ending,
-        ResponseMetadata::new().with_usage(usage),
+        ResponseMetadata::new().with_usage(usage.clone()),
     )?;
+    let report = CallReport::new(Duration::from_millis(1))
+        .with_usage(usage)
+        .with_model(ModelName::new("scripted-model")?)
+        .with_provider("scripted");
     Ok(CallOutcome::success(report, response)?)
 }
 

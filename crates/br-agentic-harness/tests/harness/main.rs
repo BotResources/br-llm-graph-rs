@@ -3,6 +3,7 @@ mod close;
 mod common;
 mod compaction_flow;
 mod compaction_lifecycle;
+mod compaction_node;
 mod compaction_order;
 mod compaction_rig;
 mod credential;
