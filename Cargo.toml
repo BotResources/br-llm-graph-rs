@@ -22,3 +22,4 @@ br-llm-messages = { path = "../br-llm-messages-rs-wt-compaction/crates/br-llm-me
 
 [patch."https://github.com/BotResources/br-llm-clients-rs"]
 br-llm-clients-core = { path = "../br-llm-clients-rs/.claude/worktrees/feat-compaction-core-24b18e/crates/br-llm-clients-core" }
+br-llm-clients-mock = { path = "../br-llm-clients-rs/.claude/worktrees/feat-compaction-other-clients-b70899/crates/br-llm-clients-mock" }

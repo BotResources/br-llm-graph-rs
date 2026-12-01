@@ -73,6 +73,33 @@ async fn given_a_context_over_the_threshold_and_a_client_with_no_compaction_when
 }
 
 #[tokio::test]
+async fn given_a_native_summary_whose_call_report_names_no_provider_when_it_is_made_then_the_entry_holds_no_producer()
+-> Res {
+    let scripted = Scripted::unnamed(
+        true,
+        vec![
+            text("half done", 500),
+            Answer::Native {
+                summary: SUMMARY.to_owned(),
+                replay: false,
+            },
+        ],
+    )?;
+    let rig = Rig::open_with(scripted, Some(policy(100)?)).await?;
+    rig.step().await?;
+
+    let read = rig.read().await?;
+
+    let entry = read
+        .first()
+        .and_then(compaction_of)
+        .ok_or("no compaction entry")?;
+    assert_eq!(entry.summary(), SUMMARY);
+    assert!(entry.producer().is_none());
+    Ok(())
+}
+
+#[tokio::test]
 async fn given_a_client_that_declares_compaction_when_the_threshold_is_crossed_then_the_summary_is_native_with_its_replay_material_and_producer()
 -> Res {
     let rig = Rig::open(
@@ -172,12 +199,11 @@ async fn given_a_summary_answer_cut_by_the_output_limit_when_it_holds_text_then_
 }
 
 #[tokio::test]
-async fn given_a_refused_summary_call_when_the_threshold_is_crossed_then_the_report_is_not_made_refused()
+async fn given_a_refused_summary_call_with_or_without_text_when_the_threshold_is_crossed_then_the_report_is_not_made_refused()
 -> Res {
-    assert_eq!(
-        not_made_by(false, Answer::Refusal).await?,
-        NotMadeReason::Refused
-    );
+    for answer in [Answer::Refusal, Answer::RefusalWithText] {
+        assert_eq!(not_made_by(false, answer).await?, NotMadeReason::Refused);
+    }
     Ok(())
 }
 

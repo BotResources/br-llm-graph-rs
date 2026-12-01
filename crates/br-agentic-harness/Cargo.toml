@@ -18,6 +18,7 @@ tokio = { version = "1", features = ["rt", "sync"] }
 uuid = { version = "1", features = ["v7"] }
 
 [dev-dependencies]
+br-llm-clients-mock = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-mock", tag = "br-llm-clients-core/v0.5.0", version = "0.7.0" }
 br-agentic-nodes = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-nodes", tag = "br-agentic-nodes/v0.4.1", version = "0.5.0" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "test-util"] }
 
