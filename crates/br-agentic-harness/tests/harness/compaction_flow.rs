@@ -428,3 +428,57 @@ async fn given_a_client_that_is_not_wrapped_when_the_threshold_is_crossed_then_n
     assert!(unwrapped.close().await?.is_empty());
     Ok(())
 }
+
+/// 25 characters: about 6 tokens by the estimate.
+const SHORT: &str = "The report is ready, sir.";
+
+#[tokio::test]
+async fn given_a_final_answer_of_25_characters_when_the_context_is_measured_then_it_adds_6_tokens_to_the_usage()
+-> Res {
+    assert_eq!(SHORT.chars().count(), 25);
+    let rig = Rig::open(
+        false,
+        vec![text(SHORT, 1000), text(SUMMARY, 5)],
+        Some(policy(1000)?),
+    )
+    .await?;
+    rig.step().await?;
+
+    let read = rig.read().await?;
+
+    rig.store_and_mark(read.first().ok_or("no compaction entry")?)
+        .await?;
+    let reports = rig.close().await?;
+    let [CompactionReport::Stored(stored)] = reports.as_slice() else {
+        return Err(format!("{reports:?}").into());
+    };
+    assert_eq!(stored.before.map(|tokens| tokens.get()), Some(1006));
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_stored_compaction_when_only_a_short_answer_is_added_under_the_threshold_then_no_second_summary_is_asked()
+-> Res {
+    let rig = Rig::open(
+        false,
+        vec![text("half done", 500), text(SUMMARY, 5), text(SHORT, 90)],
+        Some(policy(100)?),
+    )
+    .await?;
+    rig.step().await?;
+    let read = rig.read().await?;
+    rig.store_and_mark(read.first().ok_or("no compaction entry")?)
+        .await?;
+    rig.step().await?;
+
+    let again = rig.read().await?;
+
+    assert!(again.iter().all(|item| compaction_of(item).is_none()));
+    assert_eq!(rig.scripted.requests().len(), 3);
+    let reports = rig.close().await?;
+    assert!(
+        matches!(reports.as_slice(), [CompactionReport::Stored(_)]),
+        "{reports:?}"
+    );
+    Ok(())
+}
