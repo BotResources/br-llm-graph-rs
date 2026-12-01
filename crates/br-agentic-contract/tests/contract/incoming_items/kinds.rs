@@ -175,3 +175,42 @@ async fn given_one_item_id_for_two_agents_when_one_agent_marks_it_then_it_stays_
         Vec::<EntryId>::new()
     );
 }
+
+#[tokio::test]
+async fn given_a_compaction_delivered_to_the_agent_when_the_incoming_port_is_read_then_it_is_an_entry_item_with_its_whole_entry()
+ {
+    let world = World::new();
+    let item = compaction(world.agent, entry_id());
+    world.incoming.deliver_entry(world.agent, item.clone());
+
+    let batch = world
+        .incoming
+        .items(&world.context(), None, limit(10))
+        .await
+        .unwrap();
+
+    assert_eq!(batch.items.len(), 1);
+    assert!(matches!(&batch.items[0], IncomingItem::Entry(listed) if *listed == item));
+}
+
+#[tokio::test]
+async fn given_a_compaction_listed_for_the_agent_when_it_is_marked_as_read_then_it_is_read_and_not_listed_any_more()
+ {
+    let world = World::new();
+    let item = compaction(world.agent, entry_id());
+    world.incoming.deliver_entry(world.agent, item.clone());
+
+    world
+        .incoming
+        .mark_read(&world.context(), item.id())
+        .await
+        .unwrap();
+
+    assert!(world.incoming.is_read(world.agent, item.id()));
+    let rest = world
+        .incoming
+        .items(&world.context(), None, limit(10))
+        .await
+        .unwrap();
+    assert!(rest.items.is_empty());
+}
