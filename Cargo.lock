@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-harness"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "br-agentic-contract",
  "br-agentic-harness-contract",
@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-harness-contract"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "br-agentic-contract",
  "br-llm-messages 2.1.0",

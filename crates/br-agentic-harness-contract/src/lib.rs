@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod compaction;
 mod fault;
 mod history;
 mod lifecycle;
@@ -19,7 +20,11 @@ pub use br_agentic_contract::{
     NewMail, PortError, PortFuture, PromptPort, RunContext, Site, ThreadAccess, ThreadRef,
     ToolsPort, WebAccess,
 };
-pub use br_llm_messages::{AgentId, TurnId};
+pub use br_llm_messages::{AgentId, EntryId, TurnId, Usage};
+pub use compaction::{
+    Closed, CompactOrder, CompactionPolicy, CompactionReport, ContextTokens, EmptyInstruction,
+    Instructions, Keep, NotMadeReason, StoredCompaction, SummaryKind,
+};
 pub use fault::OpenFault;
 pub use history::{HarnessHistory, StoredAnswer};
 pub use lifecycle::{RunEnd, RunLifecycle};

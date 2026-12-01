@@ -11,7 +11,7 @@ async fn given_a_lifecycle_open_held_after_its_box_is_made_when_its_future_is_dr
     let driven = Driven::with_sandbox(&world.sandbox);
     let instance = instance_id()?;
     let hold = world.sandbox.hold_next_open();
-    let mut pending = Box::pin(driven.open(instance, world.turn_ref(None)?, Seed::empty()));
+    let mut pending = Box::pin(driven.open(instance, world.turn_ref(None)?, Seed::empty(), None));
 
     let made = tokio::select! {
         _ = &mut pending => return Err("the held open ended".into()),
@@ -23,7 +23,7 @@ async fn given_a_lifecycle_open_held_after_its_box_is_made_when_its_future_is_dr
     assert!(world.sandbox.is_released(&made));
     assert_eq!(driven.box_of(instance), None);
     driven
-        .open(instance, world.turn_ref(None)?, Seed::empty())
+        .open(instance, world.turn_ref(None)?, Seed::empty(), None)
         .await?;
     let reopened = driven.box_of(instance).ok_or("the instance opens again")?;
     assert_ne!(reopened, made);
@@ -39,13 +39,14 @@ async fn given_a_close_that_comes_while_the_open_is_in_progress_when_the_open_en
         let driven = Driven::with_sandbox(&world.sandbox);
         let instance = instance_id()?;
         let hold = world.sandbox.hold_next_open();
-        let mut pending = Box::pin(driven.open(instance, world.turn_ref(None)?, Seed::empty()));
+        let mut pending =
+            Box::pin(driven.open(instance, world.turn_ref(None)?, Seed::empty(), None));
         let made = tokio::select! {
             _ = &mut pending => return Err("the held open ended".into()),
             made = hold.box_made() => made,
         };
 
-        driven.close(instance, end).await?;
+        driven.close(instance, end).await.into_result()?;
         assert!(!world.sandbox.is_released(&made));
         hold.proceed();
         pending.await?;
@@ -59,7 +60,7 @@ async fn given_a_close_that_comes_while_the_open_is_in_progress_when_the_open_en
             .any(|call| matches!(call, HarnessCall::SandboxSave { .. }));
         assert_eq!(saved, end == RunEnd::Completed);
         driven
-            .open(instance, world.turn_ref(None)?, Seed::empty())
+            .open(instance, world.turn_ref(None)?, Seed::empty(), None)
             .await?;
         assert!(driven.box_of(instance).is_some());
     }
