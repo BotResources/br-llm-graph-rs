@@ -8,6 +8,20 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+Breaking minor 0.3 of the run lifecycle, to the draft intent of minor 0.3: compaction. The six ports, the stored signal and the sandbox values do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of `RunLifecycle`.
+
+### Added
+
+- `CompactionPolicy` (optional automatic threshold, keep, instructions), `CompactOrder`, `Instructions` (base, never blank, and optional custom), `EmptyInstruction`, `ContextTokens`, `Keep` (`Messages(n)`, default zero, non-exhaustive). Each is made by a constructor.
+- `CompactionReport` (`Stored`, `NotMade`, `Failed`), `StoredCompaction`, `SummaryKind` (`Native`, `Text`), `NotMadeReason` (`ToolCall`, `Refused`, `OutputExhausted`, `NoSummary`, `NothingToSummarize`; non-exhaustive).
+- `Closed`: the compaction reports of a run and the first failure of close.
+- Re-exports of `EntryId` and `Usage` of `br-llm-messages`.
+
+### Changed
+
+- `RunLifecycle::open` takes the `Option<CompactionPolicy>` of the run. Breaking.
+- `RunLifecycle::close` gives `Closed` instead of `Result<(), PortError>`: the reports come also when an act of close fails. Breaking.
+
 ## 0.2.0 - 2026-11-26
 
 Breaking minor of the sandbox port and of the run lifecycle, to the sealed intent of minor 0.2: the work folder of an agent can be kept from one turn to the next. The history, mail, skills, prompt and tools ports, the stored signal and the gate of `get_mail_files` do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-threads`. Every implementer of the sandbox port, such as a provider adapter, moves with this release to the new `open` and `save` signatures of the sandbox port, and to the new `RunLifecycle::open` signature where it implements the lifecycle.
