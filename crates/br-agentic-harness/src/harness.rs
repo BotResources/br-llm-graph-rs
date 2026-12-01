@@ -1,8 +1,11 @@
 use std::sync::Arc;
 
+use br_llm_clients_core::Client;
+
 use br_agentic_contract::{Fields, IncomingPort, PromptPort, ThreadAccess, ToolsPort, WebAccess};
 use br_agentic_harness_contract::{HarnessHistory, MailPort, SandboxPort, SkillsPort};
 
+use crate::client_adapter::ClientAdapter;
 use crate::history::HistoryAdapter;
 use crate::incoming::IncomingAdapter;
 use crate::prompt::PromptAdapter;
@@ -54,9 +57,11 @@ impl<F: Fields> HarnessBuilder<F> {
                 self.sandbox.clone(),
                 Arc::clone(&shared),
             )),
-            incoming: self
-                .mail
-                .map(|mail| Arc::new(IncomingAdapter::new(self.history, mail))),
+            incoming: Arc::new(IncomingAdapter::new(
+                self.history,
+                self.mail,
+                Arc::clone(&shared),
+            )),
             skills: self.skills,
             sandbox: self.sandbox,
             web: self.web,
@@ -66,10 +71,10 @@ impl<F: Fields> HarnessBuilder<F> {
 }
 
 pub struct Harness<F: Fields> {
-    history: Arc<HistoryAdapter>,
-    prompt: Arc<PromptAdapter<F>>,
-    tools: Arc<ToolsAdapter<F>>,
-    incoming: Option<Arc<IncomingAdapter>>,
+    pub(crate) history: Arc<HistoryAdapter>,
+    pub(crate) prompt: Arc<PromptAdapter<F>>,
+    pub(crate) tools: Arc<ToolsAdapter<F>>,
+    incoming: Arc<IncomingAdapter>,
     skills: Option<Arc<dyn SkillsPort>>,
     pub(crate) sandbox: Option<Arc<dyn SandboxPort>>,
     pub(crate) web: Option<WebAccess>,
@@ -105,10 +110,15 @@ impl<F: Fields> Harness<F> {
         self.tools.clone()
     }
 
+    /// The incoming adapter. With no mail port it gives no mail and serves compaction only.
     pub fn incoming(&self) -> Option<Arc<dyn IncomingPort>> {
-        self.incoming
-            .clone()
-            .map(|incoming| incoming as Arc<dyn IncomingPort>)
+        Some(self.incoming.clone() as Arc<dyn IncomingPort>)
+    }
+
+    /// Wraps the model client of the node, so that the harness observes its calls. A runner that
+    /// does not wrap its client gets no compaction during a run.
+    pub fn client(&self, inner: Arc<dyn Client>) -> Arc<dyn Client> {
+        Arc::new(ClientAdapter::new(inner, Arc::clone(&self.shared)))
     }
 
     pub fn skills(&self) -> Option<&Arc<dyn SkillsPort>> {

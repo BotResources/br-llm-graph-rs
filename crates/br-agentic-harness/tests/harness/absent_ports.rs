@@ -15,7 +15,7 @@ async fn given_a_runner_with_no_mail_sandbox_or_skills_port_when_the_harness_is_
 
     let names: Vec<&str> = tools.iter().map(|tool| tool.name().as_str()).collect();
     assert_eq!(names, vec!["lookup"]);
-    assert!(harness.incoming().is_none());
+    assert!(harness.incoming().is_some());
     assert!(world.record.calls().is_empty());
     Ok(())
 }
