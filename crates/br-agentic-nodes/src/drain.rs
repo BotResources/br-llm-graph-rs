@@ -23,16 +23,11 @@ fn is_request(item: &IncomingItem) -> bool {
 }
 
 impl Worker<'_> {
-    pub async fn drain_at_start(&mut self) -> Result<Drained, Fault> {
-        self.read_incoming_now().await;
-        self.drain().await
-    }
-
     pub async fn drain(&mut self) -> Result<Drained, Fault> {
         let Some(incoming) = self.incoming.clone() else {
             return Ok(Drained::default());
         };
-        self.refresh_read().await;
+        self.read_incoming().await;
         if self.queue.is_empty() {
             return Ok(Drained::default());
         }

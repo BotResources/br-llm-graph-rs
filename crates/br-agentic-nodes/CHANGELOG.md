@@ -8,6 +8,10 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+### Changed
+
+- The incoming read is awaited at each boundary. At Start, after a tool run and after the closure of the AI turn of a final response (the drain of "Validated" in a generator-critic), the instance reads the incoming port, awaits that read, then drains the queue, before the next model call. Before, only the read at Start was awaited and the other boundaries started a read beside the loop and drained what an earlier read had given. An item that the incoming port gives is now stored before the next model call. The read is outside the timeout of a model call, and a cancel drops it.
+
 ## 0.4.1 - 2026-11-25
 
 ### Fixed

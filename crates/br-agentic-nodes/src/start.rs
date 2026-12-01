@@ -64,7 +64,7 @@ impl Worker<'_> {
         );
         let tools = common.ports.tools.tools(snapshot, &run_context).await?;
         self.tools = ToolSet::new(tools, Vec::new())?;
-        self.drain_at_start().await?;
+        self.drain().await?;
         Ok(seats)
     }
 }

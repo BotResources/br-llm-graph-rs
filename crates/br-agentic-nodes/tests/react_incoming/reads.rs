@@ -47,20 +47,25 @@ async fn given_a_slow_first_read_when_the_agent_starts_then_the_first_request_ho
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_a_read_that_stays_slow_when_boundaries_pass_then_no_second_read_runs_and_the_loop_never_waits()
+async fn given_a_slow_read_at_a_boundary_when_the_tool_run_ends_then_the_next_model_call_waits_for_it_and_holds_its_item()
  {
     let rig = rig_with_noop();
     let spy = Spy::new(&rig);
     spy.plan_items(vec![Items::Pass, Items::Sleep(Duration::from_secs(1000))]);
-    let model = Scripted::new(rounds(4));
+    let (x, x_id) = human("marker-awaited-at-a-boundary");
+    let incoming = rig.incoming.clone();
+    let agent = rig.agent;
+    let model = Scripted::new(rounds(1));
+    on_nth_call(&model, 1, move || incoming.deliver_entry(agent, x.clone()));
     let node = spied(&rig, &spy, &model);
     let began = Instant::now();
 
     let update = Driver::result(&node).await;
 
     assert_eq!(update.text, "done");
-    assert!(began.elapsed() < Duration::from_secs(1000));
-    assert_eq!(spy.reads(), 2);
+    assert!(began.elapsed() >= Duration::from_secs(1000));
+    assert!(history_text(&model.requests()[1]).contains("marker-awaited-at-a-boundary"));
+    assert_eq!(count_of(&rig.conversation(), x_id), 1);
     assert_eq!(spy.peak_reads(), 1);
 }
 
@@ -74,7 +79,8 @@ async fn given_reads_that_end_quickly_when_boundaries_pass_then_one_new_read_sta
 
     Driver::result(&node).await;
 
-    assert_eq!(spy.reads(), 1 + 1 + 4);
+    // One read at Start, one at each of the 4 tool-run boundaries, one after the final response.
+    assert_eq!(spy.reads(), 1 + 4 + 1);
     assert_eq!(spy.peak_reads(), 1);
 }
 
@@ -156,23 +162,24 @@ async fn given_a_drain_when_a_new_read_starts_then_its_items_wait_for_the_next_b
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_an_item_that_arrives_while_a_read_runs_when_the_agent_ends_then_the_item_stays_in_the_incoming()
+async fn given_an_item_that_arrives_during_the_model_call_when_the_final_response_ends_the_pass_then_the_awaited_read_stores_it_and_a_new_pass_acts_on_it()
  {
     let rig = Rig::new();
     let spy = Spy::new(&rig);
-    spy.plan_items(vec![Items::Pass, Items::Sleep(Duration::from_secs(1000))]);
-    let (x, x_id) = human("arrives-too-late");
+    let (x, x_id) = human("arrives-during-the-call");
     let incoming = rig.incoming.clone();
     let agent = rig.agent;
-    let model = Scripted::new(vec![Reply::text("ok")]);
+    let model = Scripted::new(vec![Reply::text("one"), Reply::text("two")]);
     on_nth_call(&model, 1, move || incoming.deliver_entry(agent, x.clone()));
     let node = spied(&rig, &spy, &model);
 
     let update = Driver::result(&node).await;
 
-    assert_eq!(update.steps, Some(1));
-    assert_eq!(count_of(&rig.conversation(), x_id), 0);
-    assert!(!rig.incoming.is_read(rig.agent, x_id));
+    assert_eq!(update.steps, Some(2));
+    assert_eq!(update.text, "two");
+    assert_eq!(count_of(&rig.conversation(), x_id), 1);
+    assert!(rig.incoming.is_read(rig.agent, x_id));
+    assert!(history_text(&model.requests()[1]).contains("arrives-during-the-call"));
 }
 
 #[tokio::test(start_paused = true)]
