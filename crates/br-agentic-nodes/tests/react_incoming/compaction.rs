@@ -218,3 +218,35 @@ async fn given_a_restart_on_a_final_response_when_the_read_at_start_gives_a_comp
     assert!(history.contains("marker-after-the-restart"));
     assert!(!history.contains(COVERED));
 }
+
+#[tokio::test(start_paused = true)]
+async fn given_a_compaction_stored_after_a_tool_run_when_the_next_request_is_rendered_by_the_client_library_then_it_holds_the_summary_and_not_the_covered_entry()
+ {
+    let rig = rig_with_covered_start(20);
+    let (item, _) = compaction(rig.agent, first_entry(&rig));
+    let incoming = rig.incoming.clone();
+    let agent = rig.agent;
+    let model = Scripted::new(vec![Reply::call("noop"), Reply::text("done")]);
+    on_nth_call(&model, 1, move || {
+        incoming.deliver_entry(agent, item.clone())
+    });
+    let node = plain(&rig, &model, "Agent");
+
+    Driver::result(&node).await;
+
+    let rendered = br_llm_clients_core::render_history(&model.requests()[1]).unwrap();
+    let parts: Vec<_> = rendered
+        .messages()
+        .iter()
+        .flat_map(|message| message.parts().iter())
+        .collect();
+    assert!(
+        parts
+            .iter()
+            .any(|part| matches!(part, br_llm_clients_core::RenderedPart::Compaction { .. })),
+        "{rendered:?}"
+    );
+    let text = format!("{rendered:?}");
+    assert!(text.contains(SUMMARY), "{text}");
+    assert!(!text.contains(COVERED), "{text}");
+}
