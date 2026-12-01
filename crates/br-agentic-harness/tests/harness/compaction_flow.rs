@@ -482,3 +482,76 @@ async fn given_a_stored_compaction_when_only_a_short_answer_is_added_under_the_t
     );
     Ok(())
 }
+
+/// The usage of a step of the live proof: the input count holds the cache write.
+fn live_usage(input: u64, cache_write: u64, output: u64) -> br_llm_messages::Usage {
+    br_llm_messages::Usage::of_input_tokens(input)
+        .with_cache_creation_input_tokens(cache_write)
+        .with_output_tokens(output)
+}
+
+#[tokio::test]
+async fn given_a_step_whose_input_holds_a_cache_write_when_the_context_is_measured_then_the_cache_is_counted_once_and_the_output_not_on_top_of_its_text()
+-> Res {
+    let rig = Rig::open(
+        false,
+        vec![
+            Answer::TextWith {
+                text: SHORT.to_owned(),
+                usage: live_usage(5069, 5065, 356),
+            },
+            text(SUMMARY, 5),
+        ],
+        Some(policy(5000)?),
+    )
+    .await?;
+    rig.step().await?;
+
+    let read = rig.read().await?;
+
+    rig.store_and_mark(read.first().ok_or("no compaction entry")?)
+        .await?;
+    let reports = rig.close().await?;
+    let [CompactionReport::Stored(stored)] = reports.as_slice() else {
+        return Err(format!("{reports:?}").into());
+    };
+    assert_eq!(stored.before.map(|tokens| tokens.get()), Some(5069 + 6));
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_the_live_step_after_a_compaction_with_5197_input_tokens_and_a_short_answer_when_the_threshold_is_7000_then_no_second_summary_is_asked()
+-> Res {
+    let rig = Rig::open(
+        false,
+        vec![
+            Answer::TextWith {
+                text: "half done".to_owned(),
+                usage: live_usage(8746, 8742, 300),
+            },
+            text(SUMMARY, 5),
+            Answer::TextWith {
+                text: SHORT.to_owned(),
+                usage: live_usage(5197, 5193, 30),
+            },
+        ],
+        Some(policy(7000)?),
+    )
+    .await?;
+    rig.step().await?;
+    let read = rig.read().await?;
+    rig.store_and_mark(read.first().ok_or("no compaction entry")?)
+        .await?;
+    rig.step().await?;
+
+    let again = rig.read().await?;
+
+    assert!(again.iter().all(|item| compaction_of(item).is_none()));
+    assert_eq!(rig.scripted.requests().len(), 3);
+    let reports = rig.close().await?;
+    assert!(
+        matches!(reports.as_slice(), [CompactionReport::Stored(stored)] if stored.before.map(|tokens| tokens.get()) == Some(8746 + 2)),
+        "{reports:?}"
+    );
+    Ok(())
+}

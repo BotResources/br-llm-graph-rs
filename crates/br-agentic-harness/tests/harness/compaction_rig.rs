@@ -29,6 +29,11 @@ pub enum Answer {
         text: String,
         usage: u64,
     },
+    /// A text whose report gives this usage, cache counts included.
+    TextWith {
+        text: String,
+        usage: Usage,
+    },
     ToolCall,
     /// A tool call whose report gives `usage` input tokens.
     ToolCallOf {
@@ -149,6 +154,7 @@ fn reply(answer: Answer) -> Result<Reply, Box<dyn Error>> {
             Reply::success(sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).text(text))
                 .build()?
         }
+        Answer::TextWith { text, usage } => Reply::success(sketch(usage).text(text)).build()?,
         Answer::ToolCall => Reply::success(sketch(usage).tool_call("lookup", "{}")).build()?,
         Answer::ToolCallOf { usage } => Reply::success(
             sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).tool_call("lookup", "{}"),
