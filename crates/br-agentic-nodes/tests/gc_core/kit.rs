@@ -158,6 +158,10 @@ impl Client for Yielding {
     fn settings(&self) -> &ClientSettings {
         self.inner.settings()
     }
+
+    fn capabilities(&self) -> br_llm_clients_core::Capabilities {
+        self.inner.capabilities()
+    }
 }
 
 pub fn yielding(scripted: &Arc<Scripted>) -> Ladder {

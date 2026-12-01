@@ -243,7 +243,7 @@ The contract of the agentic nodes: what every node of kind `agentic` has in comm
 
 ```toml
 [dependencies]
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
 br-graph-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-graph-contract", tag = "br-graph-contract/v0.1.0", version = "0.1.0" }
 br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.5.0", version = "0.5.0" }
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
@@ -289,8 +289,8 @@ The agent nodes: the ReAct agent (`ReactAgent`, subkind `react_agent`) and the g
 
 ```toml
 [dependencies]
-br-agentic-nodes = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-nodes", tag = "br-agentic-nodes/v0.4.1", version = "0.4.1" }
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
+br-agentic-nodes = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-nodes", tag = "br-agentic-nodes/v0.5.0", version = "0.5.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
 br-graph-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-graph-contract", tag = "br-graph-contract/v0.1.0", version = "0.1.0" }
 br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.5.0", version = "0.5.0" }
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
@@ -305,7 +305,7 @@ The public API names types of the libraries it builds on, so pin them beside it 
 | `FallbackList`, `Ladder`, `Slot`, `ModelClient`, `ThinkingExpectation` | the first call of a pass goes to the next client when it fails, times out or breaks the thinking rule; a client that worked is kept for the pass (the round, for the critic); one client means no retry |
 | `check_thinking`, `holds_thinking`, `warning_text`, `WARNING_WINDOW` | the thinking rule and the text that is sent with the tool results when at most 10 steps remain (never stored) |
 | `check_structure` | the structure rule; `structured_reply` comes from `br-agentic-contract` |
-| `Worker`, `WorkerParts`, `Drained` | the conversation copy, step, tool round, drain (`drain_at_start` for the awaited read of Start) and turn closing, to write an agentic node of your own. |
+| `Worker`, `WorkerParts`, `Drained` | the conversation copy, step, tool round, drain (an awaited incoming read at Start and at each boundary) and turn closing, to write an agentic node of your own. |
 
 Behaviour to know:
 

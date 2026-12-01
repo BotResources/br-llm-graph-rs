@@ -263,6 +263,10 @@ impl Client for Model {
         self.settings_reads.fetch_add(1, Ordering::SeqCst);
         &self.settings
     }
+
+    fn capabilities(&self) -> br_llm_clients_core::Capabilities {
+        br_llm_clients_core::Capabilities::nothing()
+    }
 }
 
 pub fn plain(model: &Arc<Model>) -> ModelClient {

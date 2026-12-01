@@ -13,6 +13,19 @@ use crate::worker::Worker;
 pub struct Drained {
     pub stored: usize,
     pub request_stored: bool,
+    /// How many of the `stored` entries are Compaction entries.
+    pub compactions_stored: usize,
+}
+
+impl Drained {
+    /// A drain that stored only Compaction entries starts no new pass of a ReAct agent.
+    pub fn stored_other_than_compactions(&self) -> bool {
+        self.stored > self.compactions_stored
+    }
+}
+
+fn is_compaction(item: &IncomingItem) -> bool {
+    matches!(item, IncomingItem::Entry(entry) if matches!(entry.entry(), IncomingEntry::Compaction(_)))
 }
 
 fn is_request(item: &IncomingItem) -> bool {
@@ -38,6 +51,13 @@ impl Worker<'_> {
             .filter(|item| is_request(item))
             .map(IncomingItem::id)
             .collect();
+        let compactions: HashSet<EntryId> = self
+            .queue
+            .items()
+            .iter()
+            .filter(|item| is_compaction(item))
+            .map(IncomingItem::id)
+            .collect();
         let entries = MailEntries::new(self.known.clone());
         let boundary = store_at_boundary(
             &mut self.session,
@@ -55,6 +75,11 @@ impl Worker<'_> {
         Ok(Drained {
             stored: boundary.stored.len(),
             request_stored,
+            compactions_stored: boundary
+                .stored
+                .iter()
+                .filter(|id| compactions.contains(id))
+                .count(),
         })
     }
 }
