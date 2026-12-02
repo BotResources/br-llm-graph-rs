@@ -153,3 +153,109 @@ async fn given_an_order_whose_call_fails_when_it_runs_then_the_report_is_failed(
     );
     Ok(())
 }
+
+fn nothing_to_summarize(report: &CompactionReport) -> bool {
+    matches!(
+        report,
+        CompactionReport::NotMade {
+            reason: NotMadeReason::NothingToSummarize
+        }
+    )
+}
+
+/// A message that holds only a failed closure, as a failed order leaves it.
+async fn failed_order_message(rig: &Rig) -> Res {
+    let turn = br_agentic_contract::AiTurnRef {
+        id: TurnId::from_uuid(uuid())?,
+        agent: rig.world.agent,
+        author: rig.world.author.clone(),
+    };
+    let closure = br_llm_messages::TurnClosure::new(
+        entry_id()?,
+        br_llm_messages::ClosureReason::failed("the summary call failed")?,
+    );
+    rig.history
+        .add_entry(&rig.world.thread, turn, TurnEntry::TurnClosure(closure))
+        .await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_stored_order_when_a_second_order_comes_with_nothing_new_then_no_call_is_made_and_the_report_is_nothing_to_summarize()
+-> Res {
+    let rig = rig_with_a_reply(vec![text(SUMMARY, 0), text(SUMMARY, 0)]).await?;
+    let first = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+    assert!(matches!(first, CompactionReport::Stored(_)), "{first:?}");
+    let second_turn = TurnId::from_uuid(uuid())?;
+
+    let second = compact(&rig, second_turn).await?;
+
+    assert!(nothing_to_summarize(&second), "{second:?}");
+    assert_eq!(rig.scripted.requests().len(), 2, "no second summary call");
+    let conversation = rig.history.read(&rig.world.thread).await?;
+    assert!(conversation.turn(&second_turn).is_err());
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_stored_order_then_a_message_with_only_a_failed_closure_when_an_order_comes_then_the_report_is_nothing_to_summarize()
+-> Res {
+    let rig = rig_with_a_reply(vec![text(SUMMARY, 0), text(SUMMARY, 0)]).await?;
+    let first = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+    assert!(matches!(first, CompactionReport::Stored(_)), "{first:?}");
+    failed_order_message(&rig).await?;
+
+    let report = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+
+    assert!(nothing_to_summarize(&report), "{report:?}");
+    assert_eq!(rig.scripted.requests().len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_stored_order_then_a_new_human_message_when_an_order_comes_then_it_is_stored_and_covers_the_message()
+-> Res {
+    let rig = rig_with_a_reply(vec![text(SUMMARY, 0), text(SUMMARY, 0)]).await?;
+    let first = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+    assert!(matches!(first, CompactionReport::Stored(_)), "{first:?}");
+    let message = rig.human("One more figure, please.").await?;
+
+    let report = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+
+    let CompactionReport::Stored(stored) = &report else {
+        return Err(format!("{report:?}").into());
+    };
+    assert_eq!(stored.covers_up_to, message);
+    assert_eq!(rig.scripted.requests().len(), 3);
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_native_order_when_it_is_stored_then_the_report_carries_the_usage_of_the_call_report()
+-> Res {
+    let rig = Rig::open(
+        true,
+        vec![
+            text("the report", 500),
+            Answer::Native {
+                summary: SUMMARY.to_owned(),
+                replay: true,
+            },
+        ],
+        None,
+    )
+    .await?;
+    rig.step().await?;
+
+    let report = compact(&rig, TurnId::from_uuid(uuid())?).await?;
+
+    let CompactionReport::Stored(stored) = &report else {
+        return Err(format!("{report:?}").into());
+    };
+    assert_eq!(stored.kind, SummaryKind::Native);
+    assert_eq!(
+        stored.usage,
+        Some(br_llm_messages::Usage::of_input_tokens(40).with_output_tokens(10))
+    );
+    Ok(())
+}
