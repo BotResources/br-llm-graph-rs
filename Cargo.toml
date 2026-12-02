@@ -12,11 +12,3 @@ repository = "https://github.com/BotResources/br-llm-graph-rs"
 br-graph-contract = { path = "crates/br-graph-contract" }
 br-agentic-contract = { path = "crates/br-agentic-contract" }
 br-agentic-harness-contract = { path = "crates/br-agentic-harness-contract" }
-
-# Development only: upstream crates of the compaction wave, reached in their sibling
-# worktrees until they are released. Removed before release.
-[patch."https://github.com/BotResources/br-llm-messages-rs"]
-br-llm-messages = { path = "../br-llm-messages-rs-wt-compaction/crates/br-llm-messages" }
-
-[patch."https://github.com/BotResources/br-llm-clients-rs"]
-br-llm-clients-core = { path = "../br-llm-clients-rs/.claude/worktrees/feat-compaction-core-24b18e/crates/br-llm-clients-core" }
