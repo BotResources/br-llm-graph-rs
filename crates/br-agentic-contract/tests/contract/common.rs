@@ -7,10 +7,10 @@ use br_agentic_contract::{
 };
 use br_graph_contract::{Fields, Reason};
 use br_llm_messages::{
-    AgentId, Author, BlockId, ContentBlock, Conversation, ConversationId, EntryId, HumanId,
-    HumanMessage, IncomingEntry, ModelResponse, OpaqueJson, PlainBlock, RequestId, ResponseEnding,
-    ResponseMetadata, RuntimeNotice, RuntimeToolCall, RuntimeToolResult, RuntimeToolResults,
-    TaskId, TaskStarted, TextBlock, ToolName, TurnEntry, TurnId, Uuid,
+    AgentId, Author, BlockId, Compaction, ContentBlock, Conversation, ConversationId, EntryId,
+    HumanId, HumanMessage, IncomingEntry, ModelResponse, OpaqueJson, PlainBlock, RequestId,
+    ResponseEnding, ResponseMetadata, RuntimeNotice, RuntimeToolCall, RuntimeToolResult,
+    RuntimeToolResults, TaskId, TaskStarted, TextBlock, ToolName, TurnEntry, TurnId, Uuid,
 };
 use serde::{Deserialize, Serialize};
 
@@ -77,6 +77,11 @@ pub fn notice(text: &str) -> EntryItem {
         RuntimeNotice::new(entry_id(), text).unwrap(),
     ))
     .unwrap()
+}
+
+pub fn compaction(agent: AgentId, covers_up_to: EntryId) -> EntryItem {
+    let compaction = Compaction::new(entry_id(), agent, "summary so far", covers_up_to).unwrap();
+    EntryItem::new(IncomingEntry::from(compaction)).unwrap()
 }
 
 pub fn notification() -> EntryItem {

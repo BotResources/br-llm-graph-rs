@@ -4,7 +4,9 @@ use br_llm_messages::{EntryId, IncomingEntry};
 pub struct EntryItem(IncomingEntry);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("an entry item is a human message, a runtime notification or a runtime notice")]
+#[error(
+    "an entry item is a human message, a runtime notification, a runtime notice or a compaction"
+)]
 pub struct InvalidEntryItem;
 
 impl EntryItem {
@@ -16,7 +18,8 @@ impl EntryItem {
             | IncomingEntry::TaskStarted(_)
             | IncomingEntry::TaskCompleted(_)
             | IncomingEntry::TaskFailed(_)
-            | IncomingEntry::RuntimeNotice(_) => Ok(Self(entry)),
+            | IncomingEntry::RuntimeNotice(_)
+            | IncomingEntry::Compaction(_) => Ok(Self(entry)),
             _ => Err(InvalidEntryItem),
         }
     }

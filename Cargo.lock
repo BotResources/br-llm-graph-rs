@@ -14,10 +14,22 @@ dependencies = [
 [[package]]
 name = "br-agentic-contract"
 version = "0.3.0"
+source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-contract%2Fv0.3.0#eda28c0e9d3ae41c62c7355f31efdb1488ec036e"
 dependencies = [
  "br-graph-contract",
  "br-llm-clients-core 0.5.0",
  "br-llm-messages 2.1.0",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "br-agentic-contract"
+version = "0.4.0"
+dependencies = [
+ "br-graph-contract",
+ "br-llm-clients-core 0.6.0",
+ "br-llm-messages 2.2.0",
  "serde",
  "thiserror",
  "tokio",
@@ -28,7 +40,7 @@ dependencies = [
 name = "br-agentic-harness"
 version = "0.2.0"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.3.0",
  "br-agentic-harness-contract",
  "br-graph-contract",
  "br-llm-clients-core 0.5.0",
@@ -42,7 +54,7 @@ dependencies = [
 name = "br-agentic-harness-contract"
 version = "0.2.0"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.3.0",
  "br-llm-messages 2.1.0",
  "serde",
  "sha2",
@@ -54,7 +66,7 @@ dependencies = [
 name = "br-agentic-nodes"
 version = "0.4.1"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.3.0",
  "br-graph-contract",
  "br-llm-clients-core 0.5.0",
  "br-llm-messages 2.1.0",
@@ -121,6 +133,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "br-llm-clients-core"
+version = "0.6.0"
+source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.6.0#c5b98450c3d6a89a590ea1b88aa87ba3be6584e5"
+dependencies = [
+ "br-llm-messages 2.2.0",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "br-llm-clients-mock"
 version = "0.4.0"
 source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.4.0#d3b2c9bfe945eca799a82fb8a59b1014a63a9dd6"
@@ -157,6 +181,16 @@ dependencies = [
 name = "br-llm-messages"
 version = "2.1.0"
 source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.1.0#639e011b5b925a86195a69dc52fe1f07e50da154"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "br-llm-messages"
+version = "2.2.0"
+source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.2.0#f7e6da03046fcaafe4f33d28e5821f91e08977f1"
 dependencies = [
  "serde",
  "serde_json",
@@ -329,9 +363,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "proc-macro2"

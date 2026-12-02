@@ -1,5 +1,5 @@
 use br_agentic_contract::{EntryItem, InvalidEntryItem};
-use br_llm_messages::{AgentMail, IncomingEntry};
+use br_llm_messages::{AgentMail, Compaction, IncomingEntry};
 
 use crate::common::*;
 
@@ -32,4 +32,17 @@ fn given_an_agent_mail_when_an_entry_item_is_made_then_it_is_refused_because_a_m
         EntryItem::new(IncomingEntry::from(mail)),
         Err(InvalidEntryItem)
     );
+}
+
+#[test]
+fn given_a_compaction_when_an_entry_item_is_made_then_it_is_accepted_whole_and_keeps_its_id() {
+    let agent = agent_id();
+    let covered = entry_id();
+    let compaction = Compaction::new(entry_id(), agent, "summary so far", covered).unwrap();
+    let entry = IncomingEntry::from(compaction);
+
+    let made = EntryItem::new(entry.clone()).unwrap();
+
+    assert_eq!(made.id(), entry.id());
+    assert_eq!(made.into_entry(), entry);
 }

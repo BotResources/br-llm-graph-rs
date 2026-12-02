@@ -3,7 +3,7 @@ use br_agentic_contract::{
     apply_response, apply_results,
 };
 use br_llm_messages::{
-    AgentId, ClosureReason, Conversation, InputTurn, Turn, TurnClosure, TurnEntry,
+    AgentId, ClosureReason, Conversation, EntryId, InputTurn, Turn, TurnClosure, TurnEntry,
 };
 
 use crate::common::*;
@@ -206,4 +206,78 @@ async fn given_a_write_that_the_rules_refuse_when_the_in_memory_thread_access_ge
 
     assert!(!error.is_refusal());
     assert_eq!(world.access.conversation().turns().len(), 1);
+}
+
+fn compaction_entry(agent: AgentId, covers_up_to: EntryId) -> TurnEntry {
+    TurnEntry::try_from(compaction(agent, covers_up_to).into_entry()).unwrap()
+}
+
+#[test]
+fn given_an_open_ai_turn_of_the_agent_when_a_compaction_of_that_agent_is_applied_then_the_turn_holds_it_after_its_last_entry()
+ {
+    let mut held = conversation();
+    let opening = input("hello");
+    let covered = opening.entries()[0].id();
+    apply_input_turn(&mut held, &opening).unwrap();
+    let turn = ai(agent_id(), "agent");
+    let response = entry_id();
+    apply_response(&mut held, &turn, response_text(response, "one")).unwrap();
+    let entry = compaction_entry(turn.agent, covered);
+    let id = entry.id();
+
+    apply_entry(&mut held, &turn, entry).unwrap();
+
+    let entries = held.turn(&turn.id).unwrap().as_ai().unwrap().entries();
+    assert_eq!(entries.last().map(TurnEntry::id), Some(id));
+    assert_eq!(held.turns().len(), 2);
+}
+
+#[test]
+fn given_a_new_input_turn_that_holds_a_compaction_when_it_is_applied_then_the_conversation_holds_it()
+ {
+    let mut held = conversation();
+    let opening = input("hello");
+    let covered = opening.entries()[0].id();
+    apply_input_turn(&mut held, &opening).unwrap();
+    let entry = compaction(agent_id(), covered).into_entry();
+    let id = entry.id();
+    let turn = InputTurn::new(turn_id(), vec![entry]).unwrap();
+
+    apply_input_turn(&mut held, &turn).unwrap();
+
+    assert!(held.entry(&id).is_ok());
+    assert!(matches!(held.turns()[1], Turn::InputTurn(_)));
+}
+
+#[test]
+fn given_an_open_ai_turn_of_an_agent_when_a_compaction_of_another_agent_is_applied_then_the_rules_refuse_it_and_the_conversation_is_unchanged()
+ {
+    let mut held = conversation();
+    let opening = input("hello");
+    let covered = opening.entries()[0].id();
+    apply_input_turn(&mut held, &opening).unwrap();
+    let turn = ai(agent_id(), "agent");
+    apply_response(&mut held, &turn, response_text(entry_id(), "one")).unwrap();
+    let before = held.clone();
+
+    let error = apply_entry(&mut held, &turn, compaction_entry(agent_id(), covered)).unwrap_err();
+
+    assert!(matches!(error, ApplyError::Rules(_)));
+    assert_eq!(held, before);
+}
+
+#[test]
+fn given_a_compaction_that_covers_an_entry_the_conversation_does_not_hold_when_it_is_applied_then_the_rules_refuse_it_and_the_conversation_is_unchanged()
+ {
+    let mut held = conversation();
+    apply_input_turn(&mut held, &input("hello")).unwrap();
+    let turn = ai(agent_id(), "agent");
+    apply_response(&mut held, &turn, response_text(entry_id(), "one")).unwrap();
+    let before = held.clone();
+
+    let error =
+        apply_entry(&mut held, &turn, compaction_entry(turn.agent, entry_id())).unwrap_err();
+
+    assert!(matches!(error, ApplyError::Rules(_)));
+    assert_eq!(held, before);
 }
