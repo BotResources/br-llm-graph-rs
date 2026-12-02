@@ -18,6 +18,7 @@ Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-a
 - The measure counts the text a client sends for the entries written since and the entries read (the rendering of core), not their JSON form: a 25-character answer adds 6 tokens.
 - The measure takes the input tokens of the last call as the reported context: the cache read and cache write tokens are parts of that count and are no longer added again, and the output tokens are no longer added on top of the text of the answer.
 - Nothing to summarize: the thread holds nothing for the agent when no entry follows its latest compaction entry except turn closures (the closure of the compaction's own turn, a turn that holds only a failed closure). A second order with nothing new is `NotMade(NothingToSummarize)` with no call.
+- A summary covers the thread up to its last entry that is not a turn closure. A thread store may make its own closure entry with an id of its own, so a compaction made after a final answer named an id the store never held and was refused (`unknown_reference`).
 - `CompactionOrderCall` for `Harness`: the order flow (read, prompt, tools, project, call, add the entry that opens the AI turn, close completed).
 
 ### Changed
