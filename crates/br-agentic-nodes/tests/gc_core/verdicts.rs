@@ -220,6 +220,37 @@ async fn given_a_validation_and_a_step_left_when_an_item_is_waiting_then_one_mor
 }
 
 #[tokio::test(start_paused = true)]
+async fn given_an_item_that_arrives_during_the_critic_call_when_the_critic_validates_then_the_awaited_read_of_validated_stores_it_and_a_new_pass_acts_on_it()
+ {
+    let rig = Rig::new().with_incoming().with_step_limit(2);
+    let (id, deliver) = human_item(&rig, "during-the-critic");
+    let generator = Scripted::new(vec![Reply::text("d1"), Reply::text("d2")]);
+    let critic = Scripted::new(vec![Reply::answer(true, ""), Reply::answer(true, "")]);
+    deliver_on(&critic, 1, deliver);
+    let node = build(
+        &rig,
+        rungs(&[&generator]),
+        one(&critic),
+        5,
+        Setup::default(),
+    );
+
+    let update = outcome_of(&node).await;
+
+    assert_eq!(
+        timeline(&rig),
+        vec![
+            "in:start",
+            "generator[Completed]:d1",
+            "in:during-the-critic",
+            "generator[Completed]:d2"
+        ]
+    );
+    assert!(rig.incoming.is_read(rig.generator, id));
+    assert_eq!(update.iterations, Some(2));
+}
+
+#[tokio::test(start_paused = true)]
 async fn given_a_validation_and_no_step_left_when_an_item_is_waiting_then_the_item_stays_in_the_incoming()
  {
     let rig = Rig::new().with_incoming().with_step_limit(1);

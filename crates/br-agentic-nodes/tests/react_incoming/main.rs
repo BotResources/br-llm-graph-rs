@@ -8,6 +8,8 @@ mod kit;
 mod spy;
 
 mod boundaries;
+mod compaction;
+mod compaction_mock;
 mod end_loop;
 mod mail_entries;
 mod marks;

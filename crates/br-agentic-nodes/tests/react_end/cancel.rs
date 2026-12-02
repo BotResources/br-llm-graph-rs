@@ -244,23 +244,26 @@ async fn given_a_cancel_during_the_incoming_read_of_start_when_the_agent_starts_
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_a_running_incoming_read_when_the_instance_is_cancelled_then_the_read_is_dropped() {
-    let (stuck, probe) = tool("stuck", Behavior::Hang);
-    let rig = Rig::new().with_incoming().with_tools(vec![stuck]);
+async fn given_an_incoming_read_at_a_boundary_when_the_instance_is_cancelled_then_the_read_is_dropped()
+ {
+    let (quick, _) = echo("quick");
+    let rig = Rig::new().with_incoming().with_tools(vec![quick]);
     let incoming = ProbeIncoming::hanging_from(rig.incoming.clone(), 1);
     let mut parts = Parts::of(&rig);
     parts.incoming = Some(incoming.clone());
-    let model = Scripted::new(vec![Reply::call("stuck")]);
+    let model = Scripted::new(vec![Reply::call("quick"), Reply::text("never")]);
     let node = react_over(&rig, parts, &[&model]);
     let mut driver = Driver::start(&node).await;
     driver.give();
-
-    let event = cancel_when(&mut driver, || *probe.starts.lock().unwrap() == 1).await;
-
-    assert!(is_cancelled(&event), "{event:?}");
     tokio::time::timeout(Duration::from_secs(1), incoming.started.notified())
         .await
-        .expect("the read had started");
+        .expect("the read at the boundary had started");
+
+    driver.cancel.handle().trigger();
+    let event = driver.event().await;
+
+    assert!(is_cancelled(&event), "{event:?}");
+    assert_eq!(model.calls(), 1);
     tokio::time::sleep(Duration::from_millis(1)).await;
     assert_eq!(incoming.dropped(), 1);
 }

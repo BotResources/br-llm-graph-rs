@@ -37,6 +37,10 @@ impl Client for Yielding {
     fn settings(&self) -> &ClientSettings {
         self.0.settings()
     }
+
+    fn capabilities(&self) -> br_llm_clients_core::Capabilities {
+        self.0.capabilities()
+    }
 }
 
 pub fn lagging(scripted: &Arc<Scripted>) -> FallbackList {
@@ -151,6 +155,7 @@ pub fn to_incoming(entry: &TurnEntry) -> Option<IncomingEntry> {
         TurnEntry::TaskCompleted(entry) => Some(IncomingEntry::from(entry.clone())),
         TurnEntry::TaskFailed(entry) => Some(IncomingEntry::from(entry.clone())),
         TurnEntry::RuntimeNotice(entry) => Some(IncomingEntry::from(entry.clone())),
+        TurnEntry::Compaction(entry) => Some(IncomingEntry::from(entry.clone())),
         _ => None,
     }
 }

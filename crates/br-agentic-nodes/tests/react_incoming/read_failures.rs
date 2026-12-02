@@ -75,40 +75,54 @@ async fn given_a_later_read_that_fails_when_the_next_boundary_comes_then_another
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_a_running_read_when_the_instance_ends_then_the_read_is_dropped() {
+async fn given_a_read_at_a_boundary_that_never_ends_when_the_tool_run_ends_then_no_model_call_follows()
+ {
     let rig = rig_with_noop();
     let spy = Spy::new(&rig);
     spy.plan_items(vec![Items::Pass, Items::Hang]);
-    let model = Scripted::new(rounds(2));
+    let model = Scripted::new(rounds(1));
     let node = spied(&rig, &spy, &model);
+    let mut driver = Driver::start(&node).await;
+    driver.give();
 
-    Driver::result(&node).await;
-    settle().await;
+    let event = tokio::time::timeout(Duration::from_secs(1000), driver.event()).await;
 
-    assert_eq!(spy.dropped_reads(), 1);
+    assert!(
+        event.is_err(),
+        "the instance ended while its read was running"
+    );
+    assert_eq!(model.calls(), 1);
+    assert_eq!(spy.reads(), 2);
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_a_running_read_when_the_instance_fails_then_the_read_is_dropped() {
-    let rig = rig_with_noop().with_outcome(Recording::failing());
-    let spy = Spy::new(&rig);
-    spy.plan_items(vec![Items::Pass, Items::Hang]);
-    let model = Scripted::new(rounds(2));
-    let node = spied(&rig, &spy, &model);
-
-    let cause = Driver::failure(&node).await;
-    settle().await;
-
-    assert!(cause.contains("outcome port failed"), "{cause}");
-    assert_eq!(spy.dropped_reads(), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn given_a_running_read_when_the_instance_is_cancelled_then_the_read_is_dropped() {
+async fn given_a_read_after_the_final_response_that_never_ends_when_the_pass_ends_then_the_outcome_waits_for_the_read()
+ {
     let rig = Rig::new();
     let spy = Spy::new(&rig);
     spy.plan_items(vec![Items::Pass, Items::Hang]);
-    let model = Scripted::new(vec![Reply::Hang]);
+    let model = Scripted::new(vec![Reply::text("ok")]);
+    let node = spied(&rig, &spy, &model);
+    let mut driver = Driver::start(&node).await;
+    driver.give();
+
+    let event = tokio::time::timeout(Duration::from_secs(1000), driver.event()).await;
+
+    assert!(
+        event.is_err(),
+        "the instance ended while its read was running"
+    );
+    assert_eq!(model.calls(), 1);
+    assert_eq!(rig.outcome.calls(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn given_a_read_at_a_boundary_when_the_instance_is_cancelled_then_the_read_is_dropped_and_no_model_call_follows()
+ {
+    let rig = rig_with_noop();
+    let spy = Spy::new(&rig);
+    spy.plan_items(vec![Items::Pass, Items::Hang]);
+    let model = Scripted::new(rounds(1));
     let node = spied(&rig, &spy, &model);
     let mut driver = Driver::start(&node).await;
     driver.give();
@@ -119,19 +133,20 @@ async fn given_a_running_read_when_the_instance_is_cancelled_then_the_read_is_dr
     settle().await;
 
     assert!(matches!(event, Event::Cancelled));
+    assert_eq!(model.calls(), 1);
     assert_eq!(spy.dropped_reads(), 1);
 }
 
 #[tokio::test(start_paused = true)]
-async fn given_a_read_that_never_ends_when_the_agent_finishes_then_it_does_not_wait_for_the_read() {
-    let rig = Rig::new();
+async fn given_reads_that_end_when_the_instance_ends_then_no_read_is_left_running() {
+    let rig = rig_with_noop();
     let spy = Spy::new(&rig);
-    spy.plan_items(vec![Items::Pass, Items::Hang]);
-    let model = Scripted::new(vec![Reply::text("ok")]);
+    let model = Scripted::new(rounds(2));
     let node = spied(&rig, &spy, &model);
 
-    let update = Driver::result(&node).await;
+    Driver::result(&node).await;
+    settle().await;
 
-    assert_eq!(update.text, "ok");
-    assert_eq!(spy.reads(), 2);
+    assert_eq!(spy.dropped_reads(), 0);
+    assert_eq!(spy.peak_reads(), 1);
 }

@@ -64,12 +64,13 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-nodes"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
- "br-agentic-contract 0.3.0",
+ "br-agentic-contract 0.4.0",
  "br-graph-contract",
- "br-llm-clients-core 0.5.0",
- "br-llm-messages 2.1.0",
+ "br-llm-clients-core 0.6.0",
+ "br-llm-clients-mock 0.7.0",
+ "br-llm-messages 2.2.0",
  "futures-util",
  "serde",
  "thiserror",
@@ -155,11 +156,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "br-llm-clients-mock"
+version = "0.7.0"
+source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-mock%2Fv0.7.0#2b233b223f3f75704caf32ed1aeef3e9dca90332"
+dependencies = [
+ "br-llm-clients-core 0.6.0",
+ "br-llm-messages 2.2.0",
+ "thiserror",
+]
+
+[[package]]
 name = "br-llm-graph"
 version = "0.6.0"
 dependencies = [
  "br-llm-clients-core 0.4.0",
- "br-llm-clients-mock",
+ "br-llm-clients-mock 0.4.0",
  "br-llm-messages 0.5.0",
  "futures-channel",
  "futures-util",

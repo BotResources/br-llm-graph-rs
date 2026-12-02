@@ -144,7 +144,6 @@ async fn conclude<F: Fields>(
     sender: EventSender<F>,
     raced: Raced<Result<F::Update, Stop>>,
 ) {
-    worker.stop_read();
     let event = match raced {
         Raced::Gone => return,
         Raced::Cancelled | Raced::Done(Err(Stop::Cancelled)) => {

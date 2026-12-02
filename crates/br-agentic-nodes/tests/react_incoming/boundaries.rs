@@ -64,6 +64,10 @@ impl Client for PendingExecution {
     fn settings(&self) -> &ClientSettings {
         self.rest.settings()
     }
+
+    fn capabilities(&self) -> br_llm_clients_core::Capabilities {
+        self.rest.capabilities()
+    }
 }
 
 fn pending_execution_node(rig: &Rig, spy: &Arc<Spy>, rest: &Arc<Scripted>) -> ReactAgent<Doc> {
