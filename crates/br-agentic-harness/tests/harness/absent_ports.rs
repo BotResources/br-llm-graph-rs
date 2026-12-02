@@ -15,7 +15,7 @@ async fn given_a_runner_with_no_mail_sandbox_or_skills_port_when_the_harness_is_
 
     let names: Vec<&str> = tools.iter().map(|tool| tool.name().as_str()).collect();
     assert_eq!(names, vec!["lookup"]);
-    assert!(harness.incoming().is_none());
+    assert!(harness.incoming().is_some());
     assert!(world.record.calls().is_empty());
     Ok(())
 }
@@ -57,7 +57,10 @@ async fn given_a_runner_with_a_mail_port_only_when_the_run_opens_and_closes_then
         .build();
 
     world.open(&harness).await?;
-    harness.close(world.instance, RunEnd::Failed).await?;
+    harness
+        .close(world.instance, RunEnd::Failed)
+        .await
+        .into_result()?;
 
     assert!(world.record.calls().is_empty());
     assert!(harness.incoming().is_some());
@@ -79,8 +82,11 @@ async fn given_a_runner_with_no_sandbox_port_when_the_run_opens_with_a_turn_and_
         b"notes".to_vec(),
     )])?;
 
-    let start = harness.open(world.instance, turn, seed).await?;
-    harness.close(world.instance, RunEnd::Completed).await?;
+    let start = harness.open(world.instance, turn, seed, None).await?;
+    harness
+        .close(world.instance, RunEnd::Completed)
+        .await
+        .into_result()?;
 
     assert_eq!(start, StartKind::Fresh(FreshReason::NoSaveEver));
     assert!(world.record.calls().is_empty());
@@ -94,7 +100,9 @@ trait OpenAndClose {
 impl OpenAndClose for br_agentic_harness::Harness<Doc> {
     async fn open_and_close(&self, world: &World) -> Res {
         world.open(self).await?;
-        self.close(world.instance, RunEnd::Completed).await?;
+        self.close(world.instance, RunEnd::Completed)
+            .await
+            .into_result()?;
         Ok(())
     }
 }

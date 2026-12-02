@@ -6,7 +6,27 @@ All notable changes to `br-agentic-harness` are documented here. The git tag
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
-## Unreleased
+## 0.3.0 - 2026-12-02
+
+Breaking minor 0.3, to the sealed intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0, `br-agentic-contract` 0.4.0, `br-llm-messages` 2.2.0 and `br-llm-clients-core` 0.6.0; tests on `br-llm-clients-mock` 0.7.0 and `br-agentic-nodes` 0.5.0.
+
+### Added
+
+- `Harness::client(inner)` and `ClientAdapter`: observe the calls of the node, keep per agent of a run the last request, the client and the usage.
+- Compaction during a run: the measure at each read, the one summary call (native or text, own sink), the compaction entry first in the read, `Stored` when the node writes it, `NotMade` and `Failed` reports, no second attempt in the run.
+- The summary call reads the judgement of a client of the family as an answer: `ContentBlocked` gives `NotMade(Refused)`, `ReplyUnusable` gives `NotMade(OutputExhausted)` after the output limit and `NotMade(NoSummary)` otherwise; any other client error gives `Failed`.
+- The measure counts the text a client sends for the entries written since and the entries read (the rendering of core), not their JSON form: a 25-character answer adds 6 tokens.
+- The measure takes the input tokens of the last call as the reported context: the cache read and cache write tokens are parts of that count and are no longer added again, and the output tokens are no longer added on top of the text of the answer.
+- Nothing to summarize: the thread holds nothing for the agent when no entry follows its latest compaction entry except turn closures (the closure of the compaction's own turn, a turn that holds only a failed closure). A second order with nothing new is `NotMade(NothingToSummarize)` with no call.
+- A summary covers the thread up to its last entry that is not a turn closure. A thread store may make its own closure entry with an id of its own, so a compaction made after a final answer named an id the store never held and was refused (`unknown_reference`).
+- `CompactionOrderCall` for `Harness`: the order flow (read, prompt, tools, project, call, add the entry that opens the AI turn, close completed).
+
+### Changed
+
+- `RunLifecycle::open` takes the `Option<CompactionPolicy>` of the run. A policy whose keep is not zero messages is refused and no run is kept. The policy is kept per instance and never reaches the sandbox port. Breaking.
+- `RunLifecycle::close` gives `Closed`: the compaction reports of the run, whatever the end, and the first failure of close. Breaking.
+- `incoming()` is always `Some`: with no mail port it gives no mail and serves compaction only.
+- With no sandbox port, an `open` of an instance whose run is open is refused until it is closed, as the intent states for every open; 0.2 answered `Fresh(NoSaveEver)` again.
 
 ## 0.2.0 - 2026-11-26
 

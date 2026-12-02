@@ -63,7 +63,8 @@ async fn given_a_node_with_no_web_access_setting_when_the_run_opens_then_none_go
     world.open(&harness).await?;
     harness
         .close(world.instance, br_agentic_harness::RunEnd::Completed)
-        .await?;
+        .await
+        .into_result()?;
 
     let sent: Vec<Option<WebAccess>> = requests(&world)
         .into_iter()
@@ -101,7 +102,8 @@ async fn given_a_saved_turn_when_the_next_turn_opens_then_the_runner_gets_the_st
     let first = world.open(&harness).await?;
     harness
         .close(world.instance, br_agentic_harness::RunEnd::Completed)
-        .await?;
+        .await
+        .into_result()?;
     world.sandbox.end_keep(&world.turn_ref);
     let next = br_agentic_harness_contract::TurnRef::new(
         world.thread,
@@ -110,7 +112,9 @@ async fn given_a_saved_turn_when_the_next_turn_opens_then_the_runner_gets_the_st
         Some(world.turn_ref.turn),
     );
 
-    let second = harness.open(world.instance, next, Seed::empty()).await?;
+    let second = harness
+        .open(world.instance, next, Seed::empty(), None)
+        .await?;
 
     assert_eq!(
         first,
@@ -140,7 +144,8 @@ async fn given_a_sandbox_port_that_answers_an_open_fault_when_the_run_opens_then
         assert!(!error.is_refusal());
         harness
             .close(world.instance, br_agentic_harness::RunEnd::Completed)
-            .await?;
+            .await
+            .into_result()?;
         assert_eq!(steps(&world), vec!["open"]);
         let again = world.open(&harness).await;
         assert!(again.is_ok(), "{again:?}");
@@ -216,7 +221,8 @@ async fn given_two_concurrent_opens_of_one_instance_when_both_run_then_one_box_i
     assert_eq!(steps(&world), vec!["open"]);
     harness
         .close(world.instance, br_agentic_harness::RunEnd::Completed)
-        .await?;
+        .await
+        .into_result()?;
     assert_eq!(steps(&world), vec!["open", "save", "release"]);
     Ok(())
 }

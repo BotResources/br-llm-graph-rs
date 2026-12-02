@@ -89,7 +89,9 @@ async fn canary_reached_the_box(
         b"plain notes".to_vec(),
     )])?;
 
-    harness.open(world.instance, world.turn_ref, seed).await?;
+    harness
+        .open(world.instance, world.turn_ref, seed, None)
+        .await?;
     harness
         .prompt()
         .prompt(&Doc { n: 0 }, &AgentLabel::new("main")?)
@@ -116,7 +118,7 @@ async fn canary_reached_the_box(
     )
     .await?;
     assert!(refused.is_error());
-    harness.close(world.instance, end).await?;
+    harness.close(world.instance, end).await.into_result()?;
 
     let in_calls = world.record.calls().iter().any(|recorded| match recorded {
         HarnessCall::SandboxWrite { content, .. } => holds(content, CANARY),

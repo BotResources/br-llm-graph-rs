@@ -29,7 +29,9 @@ async fn given_an_instance_a_web_access_setting_a_turn_reference_and_a_seed_when
     let turn = TurnRef::new(world.thread, world.agent, turn_id()?, Some(turn_id()?));
     let seed = rich_seed()?;
 
-    harness.open(world.instance, turn, seed.clone()).await?;
+    harness
+        .open(world.instance, turn, seed.clone(), None)
+        .await?;
 
     assert_eq!(
         requests(&world),
@@ -48,7 +50,7 @@ async fn given_a_seed_when_the_run_opens_then_the_sandbox_port_receives_every_en
     let given_hash = seed.content_hash();
 
     harness
-        .open(world.instance, world.turn_ref, seed.clone())
+        .open(world.instance, world.turn_ref, seed.clone(), None)
         .await?;
 
     let received = requests(&world)
@@ -87,9 +89,12 @@ async fn given_a_seed_when_the_run_opens_then_the_box_that_the_port_made_holds_t
     let harness = world.full().build();
     let seed = rich_seed()?;
     harness
-        .open(world.instance, world.turn_ref, seed.clone())
+        .open(world.instance, world.turn_ref, seed.clone(), None)
         .await?;
-    harness.close(world.instance, RunEnd::Failed).await?;
+    harness
+        .close(world.instance, RunEnd::Failed)
+        .await
+        .into_result()?;
 
     let boxed = released_box(&world)?;
 

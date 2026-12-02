@@ -1,5 +1,7 @@
 #![doc = include_str!("../README.md")]
 
+mod client_adapter;
+mod compaction;
 mod get_mail_files;
 mod harness;
 mod history;
@@ -16,8 +18,11 @@ mod tool_text;
 mod tools;
 
 pub use br_agentic_harness_contract::{
-    BoxId, HarnessHistory, MailPort, ProcessId, RunEnd, RunLifecycle, SandboxPort, SkillsPort,
+    BoxId, Closed, CompactOrder, CompactionOrderCall, CompactionPolicy, CompactionReport,
+    ContextTokens, HarnessHistory, Instructions, Keep, MailPort, NotMadeReason, ProcessId, RunEnd,
+    RunLifecycle, SandboxPort, SkillsPort, StoredCompaction, SummaryKind,
 };
+pub use client_adapter::ClientAdapter;
 pub use harness::{Harness, HarnessBuilder};
 pub use history::HistoryAdapter;
 pub use incoming::IncomingAdapter;

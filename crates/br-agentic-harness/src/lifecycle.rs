@@ -1,9 +1,10 @@
 use br_agentic_contract::{Fields, InstanceId, PortError, PortFuture};
 use br_agentic_harness_contract::{
-    AlreadySaved, FreshReason, OpenRequest, ProcessId, RunEnd, RunLifecycle, SandboxPort, Seed,
-    StartKind, TurnRef,
+    AlreadySaved, Closed, CompactionPolicy, FreshReason, OpenRequest, ProcessId, RunEnd,
+    RunLifecycle, SandboxPort, Seed, StartKind, TurnRef,
 };
 
+use crate::compaction::Compactions;
 use crate::harness::Harness;
 use crate::runs::{Closing, Committed, Run};
 
@@ -46,18 +47,29 @@ impl<F: Fields> RunLifecycle for Harness<F> {
         instance: InstanceId,
         turn: TurnRef,
         seed: Seed,
+        policy: Option<CompactionPolicy>,
     ) -> PortFuture<'a, Result<StartKind, PortError>> {
         Box::pin(async move {
+            Compactions::check(policy.as_ref())?;
+            let compactions = &self.shared.compactions;
             let Some(sandbox) = &self.sandbox else {
+                compactions.start(instance, turn.thread, policy)?;
                 return Ok(StartKind::Fresh(FreshReason::NoSaveEver));
             };
+            if compactions.holds(instance) {
+                return Err(PortError::refused("the instance is open already"));
+            }
             let Some(reservation) = self.shared.runs.reserve(instance) else {
                 return Err(PortError::refused("the instance is open already"));
             };
+            let thread = turn.thread;
             let request = OpenRequest::new(instance, self.web.clone(), turn, seed);
             let opened = sandbox.open(&request).await?;
             match reservation.commit(opened.box_id) {
-                Committed::Kept => Ok(opened.start),
+                Committed::Kept => {
+                    compactions.start(instance, thread, policy)?;
+                    Ok(opened.start)
+                }
                 Committed::ClosedMeanwhile(run, end) => {
                     let _ = shut(sandbox.as_ref(), &run, end).await;
                     Err(PortError::refused(
@@ -68,20 +80,19 @@ impl<F: Fields> RunLifecycle for Harness<F> {
         })
     }
 
-    fn close<'a>(
-        &'a self,
-        instance: InstanceId,
-        end: RunEnd,
-    ) -> PortFuture<'a, Result<(), PortError>> {
+    fn close<'a>(&'a self, instance: InstanceId, end: RunEnd) -> PortFuture<'a, Closed> {
         Box::pin(async move {
             self.shared.mails.release(instance);
-            let Some(sandbox) = &self.sandbox else {
-                return Ok(());
+            let reports = self.shared.compactions.finish(instance);
+            self.shared.kept.drop_run(instance);
+            let failure = match &self.sandbox {
+                None => None,
+                Some(sandbox) => match self.shared.runs.close(instance, end) {
+                    Closing::Open(run) => shut(sandbox.as_ref(), &run, end).await,
+                    Closing::Opening | Closing::Nothing => None,
+                },
             };
-            match self.shared.runs.close(instance, end) {
-                Closing::Open(run) => shut(sandbox.as_ref(), &run, end).await.map_or(Ok(()), Err),
-                Closing::Opening | Closing::Nothing => Ok(()),
-            }
+            Closed::new(reports, failure)
         })
     }
 }
