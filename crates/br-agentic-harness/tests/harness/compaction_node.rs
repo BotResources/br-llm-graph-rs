@@ -255,3 +255,95 @@ async fn given_a_react_node_on_the_harness_when_its_final_answer_crosses_the_thr
     assert_eq!(report.entry, stored.id());
     Ok(())
 }
+
+/// The thread as a store keeps it when it makes its own closure entries: every turn closure
+/// gets an id of the store, and the turns are folded again under the rules of br-llm-messages.
+fn refolded_with_store_closures(
+    conversation: &Conversation,
+) -> Result<Conversation, Box<dyn Error>> {
+    let mut stored = Conversation::new(conversation.id());
+    for turn in conversation.turns() {
+        let turn = match turn {
+            Turn::AITurn(ai) => {
+                let mut rebuilt =
+                    br_llm_messages::AITurn::open(ai.id(), ai.agent(), ai.author().clone());
+                for entry in ai.entries() {
+                    let entry = match entry {
+                        TurnEntry::TurnClosure(closure) => {
+                            TurnEntry::TurnClosure(br_llm_messages::TurnClosure::new(
+                                entry_id()?,
+                                closure.reason().clone(),
+                            ))
+                        }
+                        other => other.clone(),
+                    };
+                    rebuilt.push_entry(entry)?;
+                }
+                Turn::AITurn(rebuilt)
+            }
+            other => other.clone(),
+        };
+        stored.push_turn(turn)?;
+    }
+    Ok(stored)
+}
+
+#[tokio::test]
+async fn given_a_final_answer_over_the_threshold_when_the_store_makes_its_own_closure_ids_then_the_stored_compaction_is_accepted_and_names_the_answer()
+-> Res {
+    let rig = NodeRig::open(vec![text("the answer", 2000), text(SUMMARY, 5)], 1000).await?;
+
+    rig.run().await?;
+
+    let conversation = rig.conversation().await?;
+    let answer = entries(&conversation)
+        .iter()
+        .rev()
+        .find_map(|(_, entry)| match entry {
+            TurnEntry::ModelResponse(response) => Some(response.id()),
+            _ => None,
+        })
+        .ok_or("no answer")?;
+    let stored = refolded_with_store_closures(&conversation)?;
+    let last = stored.turns().last().ok_or("no turn")?;
+    let [IncomingEntry::Compaction(compaction)] =
+        last.as_input().ok_or("not an input turn")?.entries()
+    else {
+        return Err("the last turn is not the compaction".into());
+    };
+    assert_eq!(compaction.covers_up_to(), answer);
+    let reports = rig.close().await?;
+    let [CompactionReport::Stored(report)] = reports.as_slice() else {
+        return Err(format!("{reports:?}").into());
+    };
+    assert_eq!(report.covers_up_to, answer);
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_a_closed_turn_whose_closure_follows_the_covered_answer_when_the_thread_is_projected_and_rendered_then_only_the_summary_stands_for_it()
+-> Res {
+    let rig = NodeRig::open(vec![text("the answer", 2000), text(SUMMARY, 5)], 1000).await?;
+    rig.run().await?;
+    let stored = refolded_with_store_closures(&rig.conversation().await?)?;
+
+    let request = ClientRequest::new(
+        None,
+        stored.project_for(rig.world.agent),
+        turn_id()?,
+        entry_id()?,
+        Vec::new(),
+        br_llm_clients_core::OutputMode::Plain,
+    )?;
+    let parts = rendered(&request)?;
+
+    assert!(renders_summary(&parts), "{parts:?}");
+    assert!(!renders_ask(&parts), "{parts:?}");
+    assert!(
+        !parts
+            .iter()
+            .any(|part| matches!(part, RenderedPart::Text(text) if text.contains("the answer"))),
+        "{parts:?}"
+    );
+    Ok(())
+}

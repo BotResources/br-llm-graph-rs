@@ -47,11 +47,17 @@ fn new_entry_id() -> Result<EntryId, Unmade> {
     EntryId::from_uuid(Uuid::now_v7()).map_err(|error| Unmade::Failed(PortError::fault(error)))
 }
 
-/// The last entry of the projected thread: what the summary covers up to.
+/// The last entry of the projected thread that is not a turn closure: what the summary covers
+/// up to. A closure is never sent to a model, and a thread store may make its own closure entry
+/// with an id of its own, so a summary never names one.
 fn last_entry(history: &ProjectedThread) -> Option<EntryId> {
     history.turns().iter().rev().find_map(|turn| {
         if let Some(ai) = turn.as_ai() {
-            ai.entries().last().map(TurnEntry::id)
+            ai.entries()
+                .iter()
+                .rev()
+                .find(|entry| !matches!(entry, TurnEntry::TurnClosure(_)))
+                .map(TurnEntry::id)
         } else {
             turn.as_input()
                 .and_then(|input| input.entries().last().map(|entry| entry.id()))
