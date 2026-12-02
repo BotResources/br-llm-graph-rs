@@ -6,8 +6,9 @@ use br_llm_clients_core::{
     BoxFuture, Client, ClientError, ClientRequest, OutputMode, StreamSink, ToolSpec,
 };
 use br_llm_messages::{
-    AgentId, Compaction, CompactionProducer, ContentBlock, EntryId, ModelResponse, PlainText,
-    ProjectedThread, ReplayMaterial, ResponseDelta, ResponseEnding, TurnEntry, TurnId, Usage, Uuid,
+    AgentId, Compaction, CompactionProducer, ContentBlock, EntryId, IncomingEntry, ModelResponse,
+    PlainText, ProjectedThread, ReplayMaterial, ResponseDelta, ResponseEnding, TurnEntry, TurnId,
+    Usage, Uuid,
 };
 
 /// The sink of a summary call: no part of its answer is written as an answer of the agent.
@@ -132,6 +133,35 @@ fn summary_of(
     }
 }
 
+/// Whether the thread holds something for `agent` to summarize: an entry after the latest
+/// compaction entry of the agent, or anywhere when it has none, that is not a turn closure. The
+/// closure of the turn that holds a compaction, and a turn that holds only a closure (a failed
+/// order, for one), are not new.
+fn holds_new(history: &ProjectedThread, agent: AgentId) -> bool {
+    let mut new = false;
+    for turn in history.turns() {
+        if let Some(ai) = turn.as_ai() {
+            for entry in ai.entries() {
+                match entry {
+                    TurnEntry::Compaction(compaction) if compaction.agent() == agent => new = false,
+                    TurnEntry::TurnClosure(_) => {}
+                    _ => new = true,
+                }
+            }
+        } else if let Some(input) = turn.as_input() {
+            for entry in input.entries() {
+                match entry {
+                    IncomingEntry::Compaction(compaction) if compaction.agent() == agent => {
+                        new = false;
+                    }
+                    _ => new = true,
+                }
+            }
+        }
+    }
+    new
+}
+
 /// Makes the one summary call on `client`, native when the client declares the compaction
 /// capability, else text, with its own sink.
 pub(crate) async fn summarize(
@@ -139,9 +169,9 @@ pub(crate) async fn summarize(
     input: SummaryInput,
     agent: AgentId,
 ) -> Result<Summarized, Unmade> {
-    let Some(covers_up_to) = last_entry(&input.history) else {
-        return Err(Unmade::NotMade(NotMadeReason::NothingToSummarize));
-    };
+    let covers_up_to = last_entry(&input.history)
+        .filter(|_| holds_new(&input.history, agent))
+        .ok_or(Unmade::NotMade(NotMadeReason::NothingToSummarize))?;
     let kind = if client.capabilities().compaction() {
         SummaryKind::Native
     } else {
