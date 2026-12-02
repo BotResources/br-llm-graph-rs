@@ -13,18 +13,6 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-contract"
-version = "0.3.0"
-source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-contract%2Fv0.3.0#eda28c0e9d3ae41c62c7355f31efdb1488ec036e"
-dependencies = [
- "br-graph-contract",
- "br-llm-clients-core 0.5.0",
- "br-llm-messages 2.1.0",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "br-agentic-contract"
 version = "0.4.0"
 dependencies = [
  "br-graph-contract",
@@ -38,13 +26,15 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-harness"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "br-agentic-contract 0.3.0",
- "br-agentic-harness-contract 0.2.0",
+ "br-agentic-contract",
+ "br-agentic-harness-contract",
+ "br-agentic-nodes 0.5.0 (git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-nodes%2Fv0.5.0)",
  "br-graph-contract",
- "br-llm-clients-core 0.5.0",
- "br-llm-messages 2.1.0",
+ "br-llm-clients-core 0.6.0",
+ "br-llm-clients-mock 0.7.0",
+ "br-llm-messages 2.2.0",
  "serde",
  "tokio",
  "uuid",
@@ -52,20 +42,9 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-harness-contract"
-version = "0.2.0"
-source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-harness-contract%2Fv0.2.0#d4f02038e6a0063abd2ef566e180200d1b6c6e76"
-dependencies = [
- "br-agentic-contract 0.3.0",
- "br-llm-messages 2.1.0",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "br-agentic-harness-contract"
 version = "0.3.0"
 dependencies = [
- "br-agentic-contract 0.4.0",
+ "br-agentic-contract",
  "br-llm-clients-core 0.6.0",
  "br-llm-messages 2.2.0",
  "serde",
@@ -78,10 +57,26 @@ dependencies = [
 name = "br-agentic-nodes"
 version = "0.5.0"
 dependencies = [
- "br-agentic-contract 0.4.0",
+ "br-agentic-contract",
  "br-graph-contract",
  "br-llm-clients-core 0.6.0",
  "br-llm-clients-mock 0.7.0",
+ "br-llm-messages 2.2.0",
+ "futures-util",
+ "serde",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "br-agentic-nodes"
+version = "0.5.0"
+source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-nodes%2Fv0.5.0#e9276eaedecdf8d9eb9fc78b44ffa695acaac9ae"
+dependencies = [
+ "br-agentic-contract",
+ "br-graph-contract",
+ "br-llm-clients-core 0.6.0",
  "br-llm-messages 2.2.0",
  "futures-util",
  "serde",
@@ -132,17 +127,6 @@ dependencies = [
  "br-llm-messages 0.5.0",
  "serde",
  "thiserror",
-]
-
-[[package]]
-name = "br-llm-clients-core"
-version = "0.5.0"
-source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0#337094a8cdd1d169b3e8602e2d7a4ca67eaf9f31"
-dependencies = [
- "br-llm-messages 2.1.0",
- "serde",
- "thiserror",
- "uuid",
 ]
 
 [[package]]
@@ -198,16 +182,6 @@ source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-mess
 dependencies = [
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "br-llm-messages"
-version = "2.1.0"
-source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.1.0#639e011b5b925a86195a69dc52fe1f07e50da154"
-dependencies = [
- "serde",
- "serde_json",
- "uuid",
 ]
 
 [[package]]

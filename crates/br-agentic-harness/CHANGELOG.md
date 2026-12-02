@@ -6,9 +6,9 @@ All notable changes to `br-agentic-harness` are documented here. The git tag
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
-## Unreleased
+## 0.3.0 - 2026-12-02
 
-Breaking minor 0.3, to the draft intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0, `br-agentic-contract` 0.4.0, `br-llm-messages` 2.2.0 and `br-llm-clients-core` 0.6.0. During development the three upstream crates are reached through `[patch]` entries to sibling worktrees; the tags move before release.
+Breaking minor 0.3, to the sealed intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0, `br-agentic-contract` 0.4.0, `br-llm-messages` 2.2.0 and `br-llm-clients-core` 0.6.0; tests on `br-llm-clients-mock` 0.7.0 and `br-agentic-nodes` 0.5.0.
 
 ### Added
 
