@@ -6,9 +6,9 @@ All notable changes to `br-agentic-harness-contract` are documented here. The gi
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
-## Unreleased
+## 0.3.0 - 2026-12-02
 
-Breaking minor 0.3 of the run lifecycle, to the draft intent of minor 0.3: compaction. The six ports, the stored signal and the sandbox values do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of `RunLifecycle`.
+Breaking minor 0.3 of the run lifecycle, to the sealed intent of minor 0.3: compaction, on `br-agentic-contract` 0.4.0, `br-llm-clients-core` 0.6.0 and `br-llm-messages` 2.2.0. The six ports, the stored signal and the sandbox values do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of `RunLifecycle`.
 
 ### Added
 

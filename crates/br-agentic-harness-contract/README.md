@@ -159,10 +159,11 @@ The tests `mark_after_stored`, `lifecycle_order`, `lifecycle_open`, `lifecycle_i
 
 ## Install
 
-Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies:
+Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract`, `br-llm-clients-core` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies:
 
 ```toml
-br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.2.0", version = "0.2.0" }
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
-br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
+br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.3.0", version = "0.3.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.6.0", version = "0.6.0" }
+br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.2.0", version = "2.2.0" }
 ```

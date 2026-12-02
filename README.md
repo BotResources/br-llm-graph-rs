@@ -265,11 +265,11 @@ The public API names types of the three libraries it builds on, so pin them besi
 
 ## br-agentic-harness-contract
 
-The contract of the harness of an agentic node: the ports a runner gives the harness (history with the stored signal, mail, skills, sandbox; prompt and tools are the node ports of `br-agentic-contract`, re-exported), the run lifecycle that the runner calls towards the harness, the rules between ports, and in-memory ports for tests. It holds no code that does a job through a port. The contract of the crate is `crates/br-agentic-harness-contract/README.md`. It depends on `br-agentic-contract` and `br-llm-messages`. Not on crates.io; pin the git tag `{crate}/v{version}` with the matching `version` beside it:
+The contract of the harness of an agentic node: the ports a runner gives the harness (history with the stored signal, mail, skills, sandbox; prompt and tools are the node ports of `br-agentic-contract`, re-exported), the run lifecycle that the runner calls towards the harness, the rules between ports, and in-memory ports for tests. It holds no code that does a job through a port. The contract of the crate is `crates/br-agentic-harness-contract/README.md`. It depends on `br-agentic-contract`, `br-llm-clients-core` and `br-llm-messages`. Not on crates.io; pin the git tag `{crate}/v{version}` with the matching `version` beside it:
 
 ```toml
 [dependencies]
-br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.2.0", version = "0.2.0" }
+br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.3.0", version = "0.3.0" }
 br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
 ```
