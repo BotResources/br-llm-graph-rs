@@ -8,7 +8,7 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
-## 0.5.0 - 2026-12-01
+## 0.5.0 - 2026-12-02
 
 Breaking minor (a new line in major 0), to the intent of minor 0.5. It follows `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
 
