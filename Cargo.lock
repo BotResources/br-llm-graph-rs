@@ -41,7 +41,7 @@ name = "br-agentic-harness"
 version = "0.2.0"
 dependencies = [
  "br-agentic-contract 0.3.0",
- "br-agentic-harness-contract",
+ "br-agentic-harness-contract 0.2.0",
  "br-graph-contract",
  "br-llm-clients-core 0.5.0",
  "br-llm-messages 2.1.0",
@@ -53,9 +53,21 @@ dependencies = [
 [[package]]
 name = "br-agentic-harness-contract"
 version = "0.2.0"
+source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-harness-contract%2Fv0.2.0#d4f02038e6a0063abd2ef566e180200d1b6c6e76"
 dependencies = [
  "br-agentic-contract 0.3.0",
  "br-llm-messages 2.1.0",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "br-agentic-harness-contract"
+version = "0.3.0"
+dependencies = [
+ "br-agentic-contract 0.4.0",
+ "br-llm-clients-core 0.6.0",
+ "br-llm-messages 2.2.0",
  "serde",
  "sha2",
  "thiserror",

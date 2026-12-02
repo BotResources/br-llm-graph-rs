@@ -18,7 +18,7 @@ async fn given_a_lifecycle_when_the_run_opens_then_it_takes_the_instance_the_tur
     let turn = world.turn_ref(None)?;
 
     let start = driven
-        .open(instance_id()?, turn, seed_of(&[("s.md", b"s")])?)
+        .open(instance_id()?, turn, seed_of(&[("s.md", b"s")])?, None)
         .await?;
 
     assert_eq!(start, StartKind::Fresh(FreshReason::NoSaveEver));
@@ -32,7 +32,7 @@ async fn given_no_sandbox_when_the_run_opens_then_nothing_is_opened_and_the_star
     let driven = Driven::without_sandbox();
 
     let start = driven
-        .open(instance_id()?, world.turn_ref(None)?, Seed::empty())
+        .open(instance_id()?, world.turn_ref(None)?, Seed::empty(), None)
         .await?;
 
     assert_eq!(start, StartKind::Fresh(FreshReason::NoSaveEver));
@@ -50,7 +50,7 @@ async fn given_a_turn_reference_a_seed_and_a_web_access_when_the_run_opens_then_
     let seed = seed_of(&[("s.md", b"s"), ("t/u.md", b"u")])?;
     let instance = instance_id()?;
 
-    driven.open(instance, turn, seed.clone()).await?;
+    driven.open(instance, turn, seed.clone(), None).await?;
 
     let requests: Vec<OpenRequest> = world
         .record
@@ -76,7 +76,7 @@ async fn given_a_run_with_two_background_commands_that_ends_by_failure_or_cancel
         let driven = Driven::with_sandbox(&world.sandbox);
         let instance = instance_id()?;
         driven
-            .open(instance, world.turn_ref(None)?, Seed::empty())
+            .open(instance, world.turn_ref(None)?, Seed::empty(), None)
             .await?;
         let sandbox = driven.box_of(instance).ok_or("the box is open")?;
         write_files(&world, &sandbox, &[("a.txt", b"unfinished")]).await?;
@@ -92,7 +92,7 @@ async fn given_a_run_with_two_background_commands_that_ends_by_failure_or_cancel
         }
         assert_eq!(world.sandbox.running(&sandbox).len(), 2);
 
-        driven.close(instance, end).await?;
+        driven.close(instance, end).await.into_result()?;
 
         let acts: Vec<&str> = world
             .record

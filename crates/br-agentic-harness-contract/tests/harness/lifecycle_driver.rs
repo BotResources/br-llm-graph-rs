@@ -4,7 +4,8 @@ use std::sync::{Mutex, PoisonError};
 use br_agentic_contract::{InstanceId, PortError, PortFuture, WebAccess};
 use br_agentic_harness_contract::memory::MemorySandbox;
 use br_agentic_harness_contract::{
-    BoxId, FreshReason, OpenRequest, RunEnd, RunLifecycle, SandboxPort, Seed, StartKind, TurnRef,
+    BoxId, Closed, CompactionPolicy, FreshReason, OpenRequest, RunEnd, RunLifecycle, SandboxPort,
+    Seed, StartKind, TurnRef,
 };
 
 enum Run {
@@ -83,6 +84,7 @@ impl RunLifecycle for Driven<'_> {
         instance: InstanceId,
         turn: TurnRef,
         seed: Seed,
+        _policy: Option<CompactionPolicy>,
     ) -> PortFuture<'a, Result<StartKind, PortError>> {
         Box::pin(async move {
             let Some(sandbox) = self.sandbox else {
@@ -115,12 +117,17 @@ impl RunLifecycle for Driven<'_> {
         })
     }
 
-    fn close<'a>(
-        &'a self,
-        instance: InstanceId,
-        end: RunEnd,
-    ) -> PortFuture<'a, Result<(), PortError>> {
+    fn close<'a>(&'a self, instance: InstanceId, end: RunEnd) -> PortFuture<'a, Closed> {
         Box::pin(async move {
+            let failure = self.shut(instance, end).await.err();
+            Closed::new(Vec::new(), failure)
+        })
+    }
+}
+
+impl Driven<'_> {
+    async fn shut(&self, instance: InstanceId, end: RunEnd) -> Result<(), PortError> {
+        {
             let Some(sandbox) = self.sandbox else {
                 return Ok(());
             };
@@ -139,6 +146,6 @@ impl RunLifecycle for Driven<'_> {
                 }
             };
             Self::finish(sandbox, &boxed, end).await
-        })
+        }
     }
 }

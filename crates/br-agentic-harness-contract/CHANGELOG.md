@@ -6,7 +6,22 @@ All notable changes to `br-agentic-harness-contract` are documented here. The gi
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
-## Unreleased
+## 0.3.0 - 2026-12-02
+
+Breaking minor 0.3 of the run lifecycle, to the sealed intent of minor 0.3: compaction, on `br-agentic-contract` 0.4.0, `br-llm-clients-core` 0.6.0 and `br-llm-messages` 2.2.0. The six ports, the stored signal and the sandbox values do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of `RunLifecycle`.
+
+### Added
+
+- `CompactionPolicy` (optional automatic threshold, keep, instructions), `CompactOrder`, `Instructions` (base, never blank, and optional custom), `EmptyInstruction`, `ContextTokens`, `Keep` (`Messages(n)`, default zero, non-exhaustive). Each is made by a constructor.
+- `CompactionReport` (`Stored`, `NotMade`, `Failed`), `StoredCompaction`, `SummaryKind` (`Native`, `Text`), `NotMadeReason` (`ToolCall`, `Refused`, `OutputExhausted`, `NoSummary`, `NothingToSummarize`; non-exhaustive).
+- `Closed`: the compaction reports of a run and the first failure of close.
+- `CompactionOrderCall<F>`: the compaction order call, `compact(order, context, label, snapshot, client, turn) -> CompactionReport`. New dependency: `br-llm-clients-core` 0.6 (the `Client` of the call).
+- Re-exports of `EntryId` and `Usage` of `br-llm-messages`.
+
+### Changed
+
+- `RunLifecycle::open` takes the `Option<CompactionPolicy>` of the run. Breaking.
+- `RunLifecycle::close` gives `Closed` instead of `Result<(), PortError>`: the reports come also when an act of close fails. Breaking.
 
 ## 0.2.0 - 2026-11-26
 

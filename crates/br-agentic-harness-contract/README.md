@@ -94,9 +94,25 @@ fn by_fields(instance: InstanceId, turn: TurnRef) -> OpenRequest {
 
 ## Run lifecycle
 
-`RunLifecycle` is not a port of the runner: the runner calls it towards the harness. `open(instance, turn, seed)` starts the run and gives the `StartKind` of the box: with a sandbox, the harness opens it with an `OpenRequest` made of the instance, its web access setting, the turn reference and the seed, each unchanged; without a sandbox it does nothing and gives `Fresh(NoSaveEver)`. The runner uses the start to tell the agent what was kept; the harness writes no such text. If the future of the lifecycle `open` is dropped, no box of the instance stays open and the instance can be opened again; a `close` that comes while an `open` is in progress leaves no box open when the open ends.
+`RunLifecycle` is not a port of the runner: the runner calls it towards the harness. `open(instance, turn, seed, policy)` starts the run and gives the `StartKind` of the box: with a sandbox, the harness opens it with an `OpenRequest` made of the instance, its web access setting, the turn reference and the seed, each unchanged; without a sandbox it opens no box and gives `Fresh(NoSaveEver)`. The `CompactionPolicy` of the run (it may be `None`) stays with the harness: it is never part of the open request. The runner uses the start to tell the agent what was kept; the harness writes no such text. If the future of the lifecycle `open` is dropped, no box of the instance stays open and the instance can be opened again; a `close` that comes while an `open` is in progress leaves no box open when the open ends.
 
-`close(instance, RunEnd)` ends the run, whatever the cause (`Completed`, `Failed`, `Cancelled`). With a sandbox, after `Completed` it stops the background commands, then saves the work folder, then releases the box; after `Failed` or `Cancelled` it stops the background commands, then releases the box, and does not save. Open and close are per instance. This crate holds the trait only.
+`close(instance, RunEnd)` ends the run, whatever the cause (`Completed`, `Failed`, `Cancelled`). With a sandbox, after `Completed` it stops the background commands, then saves the work folder, then releases the box; after `Failed` or `Cancelled` it stops the background commands, then releases the box, and does not save. `close` gives `Closed`: the compaction reports of the run, in the order in which they were made, and the first failure of an act of close, if any. The reports come whatever the end, also when an act of close fails; a run with no compaction gives none. Open and close are per instance; the policy and the reports of one instance are never those of another. This crate holds the trait only.
+
+## Compaction
+
+Compaction adds no harness port. The policy goes to the harness with `RunLifecycle::open`, the reports come back from `close`. The harness picks the moment; the runner hands the values on. Every value is made by a constructor, so a later minor can add a field without breaking a caller:
+
+```compile_fail
+use br_agentic_harness_contract::{CompactionPolicy, Instructions, Keep};
+let instructions = Instructions::new("Summarize.").unwrap();
+let _ = CompactionPolicy { threshold: None, keep: Keep::default(), instructions };
+```
+
+- `Instructions::new(base)` (a blank base is refused with `EmptyInstruction`), `.with_custom(text)` (a blank custom text is no custom text). The base is the runner's text; the harness adds the custom text after it under a heading and never replaces the base.
+- `CompactionPolicy::new(instructions)`, `.with_threshold(ContextTokens)`, `.with_keep(Keep)`. No threshold: the harness never compacts by itself. The threshold is an absolute count of tokens. `Keep` defaults to `Keep::Messages(0)`; a harness of this minor refuses any other keep at open.
+- `CompactOrder::new(instructions)`: a Job that only compacts; no threshold, no keep. The runner gives it to `CompactionOrderCall::compact(order, &run_context, &label, &snapshot, client, turn)`, beside open and close: no open run, no box, one report.
+- `CompactionReport`: `Stored(StoredCompaction)` (the entry, `covers_up_to`, `before` — absent for an order, the `SummaryKind` `Native` or `Text`, the `Usage` of the summary call when the client gave one), `NotMade { reason }` with `NotMadeReason` `ToolCall`, `Refused`, `OutputExhausted`, `NoSummary`, `NothingToSummarize` (non-exhaustive), or `Failed { error }` with the `PortError`. A report holds no text of the thread and no text of the summary.
+- Condition on the runner author: the base instruction asks the model to give the pending human request word for word and the work that remains. With a keep of zero the summary is all the agent is sent of the earlier thread.
 
 ## Rules between ports
 
@@ -143,10 +159,11 @@ The tests `mark_after_stored`, `lifecycle_order`, `lifecycle_open`, `lifecycle_i
 
 ## Install
 
-Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies:
+Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract`, `br-llm-clients-core` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies:
 
 ```toml
-br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.2.0", version = "0.2.0" }
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.3.0", version = "0.3.0" }
-br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
+br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.3.0", version = "0.3.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.6.0", version = "0.6.0" }
+br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.2.0", version = "2.2.0" }
 ```

@@ -1,5 +1,6 @@
 mod canary;
 mod common;
+mod compaction;
 mod credential;
 mod drivers;
 mod dropped_open;
