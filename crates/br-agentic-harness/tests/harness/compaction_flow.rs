@@ -1,4 +1,7 @@
-use br_agentic_harness::{CompactionReport, Instructions, NotMadeReason, SummaryKind};
+use br_agentic_harness::{
+    CompactionOrderCall, CompactionReport, Instructions, NotMadeReason, SummaryKind,
+};
+use std::sync::Arc;
 
 use crate::common::*;
 use crate::compaction_rig::*;
@@ -551,6 +554,60 @@ async fn given_the_live_step_after_a_compaction_with_5197_input_tokens_and_a_sho
     let reports = rig.close().await?;
     assert!(
         matches!(reports.as_slice(), [CompactionReport::Stored(stored)] if stored.before.map(|tokens| tokens.get()) == Some(8746 + 2)),
+        "{reports:?}"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn given_only_closures_after_the_latest_compaction_when_the_threshold_is_crossed_at_a_read_then_no_call_is_made_the_report_is_nothing_to_summarize_and_the_run_stops_compacting()
+-> Res {
+    let rig = Rig::open(
+        false,
+        vec![
+            text("the report", 500),
+            text(SUMMARY, 0),
+            text("dropped", 5000),
+            text("written", 5000),
+        ],
+        Some(policy(100)?),
+    )
+    .await?;
+    rig.step().await?;
+    let order = rig
+        .harness
+        .compact(
+            br_agentic_harness::CompactOrder::new(Instructions::new(BASE)?),
+            &rig.world.run_context(),
+            &br_agentic_contract::AgentLabel::new("main")?,
+            &Doc { n: 0 },
+            rig.scripted.clone() as Arc<dyn br_llm_clients_core::Client>,
+            br_llm_messages::TurnId::from_uuid(uuid())?,
+        )
+        .await;
+    assert!(matches!(order, CompactionReport::Stored(_)), "{order:?}");
+    rig.step_unwritten().await?;
+
+    let read = rig.read().await?;
+
+    assert!(read.iter().all(|item| compaction_of(item).is_none()));
+    assert_eq!(rig.scripted.requests().len(), 3, "no summary call");
+    rig.step().await?;
+    let again = rig.read().await?;
+    assert!(again.iter().all(|item| compaction_of(item).is_none()));
+    assert_eq!(
+        rig.scripted.requests().len(),
+        4,
+        "no summary call after NotMade"
+    );
+    let reports = rig.close().await?;
+    assert!(
+        matches!(
+            reports.as_slice(),
+            [CompactionReport::NotMade {
+                reason: NotMadeReason::NothingToSummarize
+            }]
+        ),
         "{reports:?}"
     );
     Ok(())

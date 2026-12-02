@@ -294,6 +294,29 @@ impl Rig {
         Ok(response)
     }
 
+    /// One model call of the agent whose answer is never written: the node opens the response,
+    /// calls the wrapped client, then drops the answer.
+    pub async fn step_unwritten(&self) -> Res {
+        let conversation = self.history.read(&self.world.thread).await?;
+        let entry = entry_id()?;
+        let request = ClientRequest::new(
+            Some(br_llm_messages::PlainText::new("the prompt of the runner")?),
+            conversation.project_for(self.world.agent),
+            self.turn.id,
+            entry,
+            Vec::new(),
+            OutputMode::Plain,
+        )?;
+        let mut stream = self
+            .history
+            .open_response(&self.world.thread, self.turn.clone(), entry)
+            .await?;
+        let outcome = self.client.call(&request, &mut *stream).await;
+        drop(stream);
+        outcome.into_parts().1?;
+        Ok(())
+    }
+
     /// One read of the incoming items, as a node makes it at a boundary.
     pub async fn read(&self) -> Result<Vec<IncomingItem>, Box<dyn Error>> {
         Ok(self
