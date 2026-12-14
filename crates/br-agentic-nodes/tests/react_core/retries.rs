@@ -109,7 +109,10 @@ async fn given_a_single_client_when_its_call_fails_then_the_call_is_not_retried_
 {
     let rig = Rig::new();
     let only = Model::new(vec![
-        Act::fail(ClientError::RateLimited { retry_after: None }),
+        Act::fail(ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        }),
         Act::text("never"),
     ]);
     let node = node(&rig, plains(&[&only]));

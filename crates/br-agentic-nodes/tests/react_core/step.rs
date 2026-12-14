@@ -62,7 +62,11 @@ async fn given_a_failed_call_when_the_next_client_answers_then_the_open_response
  {
     let rig = Rig::new();
     let first = Model::new(vec![
-        Act::fail(ClientError::Unavailable { retry_after: None }).streaming(),
+        Act::fail(ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        })
+        .streaming(),
     ]);
     let second = Model::new(vec![Act::text("recovered")]);
     let node = node(&rig, plains(&[&first, &second]));
@@ -99,8 +103,10 @@ async fn given_a_failed_call_when_the_next_client_answers_then_the_open_response
 async fn given_a_failed_call_when_the_copy_is_read_then_the_failed_attempt_left_nothing_in_the_conversation()
  {
     let rig = Rig::new();
-    let first = Model::new(vec![Act::fail(ClientError::QuotaExceeded)]);
-    let second = Model::new(vec![Act::fail(ClientError::Authentication)]);
+    let first = Model::new(vec![Act::fail(ClientError::QuotaExceeded { detail: None })]);
+    let second = Model::new(vec![Act::fail(ClientError::Authentication {
+        detail: None,
+    })]);
     let node = node(&rig, plains(&[&first, &second]));
 
     Driver::failure(&node).await;

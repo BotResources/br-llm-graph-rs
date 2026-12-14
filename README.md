@@ -289,11 +289,11 @@ The agent nodes: the ReAct agent (`ReactAgent`, subkind `react_agent`) and the g
 
 ```toml
 [dependencies]
-br-agentic-nodes = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-nodes", tag = "br-agentic-nodes/v0.5.0", version = "0.5.0" }
+br-agentic-nodes = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-nodes", tag = "br-agentic-nodes/v0.6.0", version = "0.6.0" }
 br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
 br-graph-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-graph-contract", tag = "br-graph-contract/v0.1.0", version = "0.1.0" }
-br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.5.0", version = "0.5.0" }
-br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.1.0", version = "2.1.0" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.7.0", version = "0.7.0" }
+br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.2.0", version = "2.2.0" }
 ```
 
 The public API names types of the libraries it builds on, so pin them beside it on the same git URLs and tags: a git dependency's source is its tag, and another tag builds a second copy of these types.
@@ -302,8 +302,8 @@ The public API names types of the libraries it builds on, so pin them beside it 
 |---|---|
 | `ReactAgent`, `GeneratorCritic` | the two nodes; built with `Ports`, `Settings` (step limit, `Timeouts`, web access) and a spec: `ReactSpec` (fallback list, outcome port, `AuthorSource`) or `GeneratorCriticSpec` (two `Ladder`s, `RoundLimit`, `CriticRequestSource`, two `AuthorSource`s, outcome port), then `with_step_limit_ending` (`StepLimitEnding`), `with_round_limit_ending` and `with_programmatic_critic` |
 | `PromptPort`, `AuthorPort`, `OutputSchemaPort`, `ReactOutcomePort`, `GeneratorCriticOutcomePort`, `CriticRequestPort`, `ProgrammaticCriticPort` | defined by `br-agentic-contract`, not by this crate: what the runner gives besides the other ports of the contract; the node uses them (`Ports::with_output_schema` sets the optional shape of the structured reply) |
-| `FallbackList`, `Ladder`, `Slot`, `ModelClient`, `ThinkingExpectation` | the first call of a pass goes to the next client when it fails, times out or breaks the thinking rule; a client that worked is kept for the pass (the round, for the critic); one client means no retry |
-| `check_thinking`, `holds_thinking`, `warning_text`, `WARNING_WINDOW` | the thinking rule and the text that is sent with the tool results when at most 10 steps remain (never stored) |
+| `FallbackList`, `Ladder`, `Slot`, `ModelClient`, `ThinkingExpectation` | the first call of a pass goes to the next client when it fails or times out; a client that worked is kept for the pass (the round, for the critic); one client means no retry |
+| `warning_text`, `WARNING_WINDOW` | the text that is sent with the tool results when at most 10 steps remain (never stored) |
 | `check_structure` | the structure rule; `structured_reply` comes from `br-agentic-contract` |
 | `Worker`, `WorkerParts`, `Drained` | the conversation copy, step, tool round, drain (an awaited incoming read at Start and at each boundary) and turn closing, to write an agentic node of your own. |
 
@@ -312,12 +312,12 @@ Behaviour to know:
 - A step is one call to the model with the fallback calls that repeat it. The step limit counts steps; a response at the limit that asks for more is stored, its tools are not run, the turn closes as `BudgetExhausted` and the flag of the outcome is set. A final response at the limit closes as `Completed`.
 - A fault (a model error the fallback does not solve, a tool fault, a port error) closes the open AI turn as `Failed`, discards the open objects and sends `Failed`; a cancel closes it as `Cancelled`. What was stored stays.
 - A tool call over its timeout, or for a tool the node does not hold, ends with a result that has the error flag set; a tool fault or panic fails the instance.
-- A client that should think is declared by the runner; `br-llm-clients-core` gives no such report. The declaration is required: `ModelClient::new` takes a `ThinkingExpectation` (`Expected` or `NotExpected`) and has no default. The node never reads the settings of a client.
-- The node holds the web access setting and enforces nothing. Version 0.4.0 holds `Settings::web_access` and does not apply it: a `ToolCode` gets only its arguments, a cancel view and a result stream, and the provider-side web tools of a client are not covered. Until a later minor, the runner must give only tools and clients that respect the web access.
-- The shape of the critic answer follows the `ThinkingExpectation` of the client of each attempt; there is no thinking-field switch.
+- Whether the model of a client reasons natively is declared by the runner; `br-llm-clients-core` gives no such report. The declaration is required: `ModelClient::new` takes a `ThinkingExpectation` (`Expected` or `NotExpected`) and has no default. The node never reads the settings of a client. No response is checked for a thinking block: a response without one is never a failed call.
+- The node holds the web access setting and enforces nothing. The node holds `Settings::web_access` and does not apply it: a `ToolCode` gets only its arguments, a cancel view and a result stream, and the provider-side web tools of a client are not covered. Until a later minor, the runner must give only tools and clients that respect the web access.
+- The shape of the critic answer follows the `ThinkingExpectation` of the client of each attempt, and it is the only thing that reads it: `NotExpected` adds a required `thinking` field first, for the chain of thought of the model; `Expected` asks for `is_validated` and `message` only. There is no thinking-field switch.
 - With the output-schema port, every step of the agent (`agent`, or `generator`) asks for a structured reply in its shape, tools included. A final response with no structured block is a failed call (`CallFailure::NoStructuredReply`): the fallback applies when the step is covered, otherwise it is a fault. A refusal, a filter or an exhaustion is exempt; a response restored at Start is not checked; the block is not checked against the shape. The critic keeps its own shape.
 - In a generator-critic the round counter and the programmatic-refusal counter go back to 0 only when a drain stores a request item.
-- The instance reads the conversation once at Start and keeps a copy; each write goes to the copy first and then to the thread access. The queue is read in the background and never awaited at a boundary.
+- The instance reads the conversation once at Start and keeps a copy; each write goes to the copy first and then to the thread access. The incoming port is read with an awaited read at Start and at each boundary, before the next model call.
 - In a generator-critic the critic request is added at the end of the projection of the critic for each call and is never stored. A message of the critic is stored as an AI turn of the critic. At the round limit the ending is `FinalGeneration` (default), `KeepRejectedGeneration` or `Fail`.
 
 Why:
@@ -325,7 +325,7 @@ Why:
 | Thing | Why it is the way it is |
 |---|---|
 | drain after a tool round only at a boundary | the contract forbids an incoming entry in an open AI turn while a provider execution or continuation remains |
-| `ModelClient::new` requires a `ThinkingExpectation` | `br-llm-clients-core` gives no report that a model should have thought, so only the runner knows; a default would hide a missing declaration |
+| `ModelClient::new` requires a `ThinkingExpectation` | `br-llm-clients-core` gives no report that a model reasons natively, so only the runner knows; a default would hide a missing declaration |
 
 ## Releases
 
