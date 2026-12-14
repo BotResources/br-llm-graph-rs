@@ -63,7 +63,7 @@ pub(crate) fn critic_shape(thinking_field: bool) -> Result<StructuredShape, Faul
         list.push(
             Parameter::new(
                 "thinking",
-                "Your chain of thought: think about the work before you judge it.",
+                "Think about the work before you judge it.",
                 true,
                 ParameterKind::String,
             )

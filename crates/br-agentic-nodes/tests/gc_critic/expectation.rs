@@ -72,7 +72,7 @@ async fn given_a_not_expected_client_when_the_critic_is_called_then_the_shape_st
             "thinking".to_owned(),
             ParameterKind::String,
             true,
-            "Your chain of thought: think about the work before you judge it.".to_owned()
+            "Think about the work before you judge it.".to_owned()
         )
     );
 }

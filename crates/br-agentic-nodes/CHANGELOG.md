@@ -20,7 +20,7 @@ Breaking minor (a new line in major 0), to the intent of minor 0.6. It follows `
 ### Changed
 
 - A refusal now reaches the nodes as an error. From `br-llm-clients-core` 0.7, the clients return every refusal as that error and never as a response that ends in `ResponseEnding::Refusal`. So a refused ReAct step moves on to the next client of its fallback list, and the instance fails when no client is left; a refusal with text is no longer delivered as the answer. A refused critic call fails with `CallFailure::Client`, where it used to give `CallFailure::UnusableAnswer`. The `Refusal` arms of `exempt` (`src/step.rs`) and `unwrap_answer` (`src/generator_critic/answer.rs`) stay: they serve only clients older than that change, and the intent still makes such a critic answer one that cannot be unwrapped.
-- The description of the `thinking` field of the critic answer now asks for the chain of thought of the model.
+- The description of the `thinking` field of the critic answer is unchanged: "Think about the work before you judge it.". It is kept on purpose: the wording of this field decides how often a provider refuses the call as an extraction of its reasoning.
 
 ## 0.5.0 - 2026-12-02
 
