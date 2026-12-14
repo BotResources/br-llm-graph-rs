@@ -6,6 +6,14 @@ All notable changes to `br-agentic-harness-contract` are documented here. The gi
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
+## 0.4.0 - 2026-12-14
+
+Breaking minor (a new line in major 0), to the sealed intent of minor 0.4: it follows `br-agentic-contract` 0.5 and `br-llm-clients-core` 0.7, and changes nothing else from 0.3. No code change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of a port or of `RunLifecycle` or `CompactionOrderCall`.
+
+### Changed
+
+- Depends on `br-agentic-contract` 0.5 (was 0.4) and `br-llm-clients-core` 0.7 (was 0.6). The types of `br-agentic-contract` that the API names or re-exports (`ThreadAccess`, `RunContext`, `PortError`, `PortFuture`, `IncomingContext`, `IncomingBatch`, `WebAccess` and the others) and the `Client` of `CompactionOrderCall::compact` are those of these versions. Breaking: code that gives a type of `br-agentic-contract` 0.4 or of `br-llm-clients-core` 0.6 no longer compiles.
+
 ## 0.3.0 - 2026-12-02
 
 Breaking minor 0.3 of the run lifecycle, to the sealed intent of minor 0.3: compaction, on `br-agentic-contract` 0.4.0, `br-llm-clients-core` 0.6.0 and `br-llm-messages` 2.2.0. The six ports, the stored signal and the sandbox values do not change. Dependents to move: `br-agentic-harness`, `br-runner-jobs`, `br-runner-sandbox`, `br-runner-threads`, and every implementer of `RunLifecycle`.
