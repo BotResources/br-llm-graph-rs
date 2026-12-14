@@ -2,9 +2,20 @@ use std::sync::Arc;
 
 use br_llm_clients_core::Client;
 
+/// What the runner declares about the native reasoning of a model client.
+/// The node never reads the settings of a client: this declaration is the
+/// only source. It drives the shape of the critic answer only: no response is
+/// ever checked for a thinking block, so a response without one is never a
+/// failure, whatever the declaration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThinkingExpectation {
+    /// The model reasons natively when it needs to (a provider may return no
+    /// thinking block even then). The critic answer is `is_validated` and
+    /// `message`, with no `thinking` field.
     Expected,
+    /// The model does not reason natively. The critic answer has a required
+    /// `thinking` field first, its chain of thought, then `is_validated` and
+    /// `message`.
     NotExpected,
 }
 
@@ -26,7 +37,9 @@ impl ModelClient {
         &*self.client
     }
 
-    pub fn should_have_thought(&self) -> bool {
+    /// True for `Expected`: the model reasons natively, so the critic answer
+    /// asks for no `thinking` field of its own.
+    pub fn thinks_natively(&self) -> bool {
         self.expectation == ThinkingExpectation::Expected
     }
 }

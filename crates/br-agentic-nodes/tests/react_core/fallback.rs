@@ -4,7 +4,10 @@ use crate::common::*;
 use crate::kit::*;
 
 fn unavailable() -> ClientError {
-    ClientError::Unavailable { retry_after: None }
+    ClientError::Unavailable {
+        retry_after: None,
+        detail: None,
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -37,9 +40,11 @@ async fn given_three_clients_when_the_first_two_fail_then_the_third_answers_and_
 async fn given_three_clients_when_all_fail_then_each_is_called_once_and_the_last_error_is_the_fault()
  {
     let rig = Rig::new();
-    let first = Model::new(vec![Act::fail(ClientError::Authentication)]);
+    let first = Model::new(vec![Act::fail(ClientError::Authentication {
+        detail: None,
+    })]);
     let second = Model::new(vec![Act::fail(ClientError::Transport)]);
-    let third = Model::new(vec![Act::fail(ClientError::QuotaExceeded)]);
+    let third = Model::new(vec![Act::fail(ClientError::QuotaExceeded { detail: None })]);
     let node = node(&rig, plains(&[&first, &second, &third]));
 
     let failure = Driver::failure(&node).await;
@@ -113,7 +118,9 @@ async fn given_a_kept_client_when_a_later_step_times_out_then_the_instance_fails
 async fn given_a_client_error_of_refusal_kind_when_the_list_has_a_next_client_then_the_next_client_answers()
  {
     let rig = Rig::new();
-    let first = Model::new(vec![Act::fail(ClientError::ContentBlocked)]);
+    let first = Model::new(vec![Act::fail(ClientError::ContentBlocked {
+        detail: None,
+    })]);
     let second = Model::new(vec![Act::text("fine")]);
     let node = node(&rig, plains(&[&first, &second]));
 
@@ -126,7 +133,9 @@ async fn given_a_client_error_of_refusal_kind_when_the_list_has_a_next_client_th
 #[tokio::test(start_paused = true)]
 async fn given_a_client_error_of_refusal_kind_when_the_client_is_alone_then_the_instance_fails() {
     let rig = Rig::new();
-    let only = Model::new(vec![Act::fail(ClientError::ContentBlocked)]);
+    let only = Model::new(vec![Act::fail(ClientError::ContentBlocked {
+        detail: None,
+    })]);
     let node = node(&rig, plains(&[&only]));
 
     let failure = Driver::failure(&node).await;

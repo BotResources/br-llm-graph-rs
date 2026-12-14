@@ -219,9 +219,13 @@ async fn given_a_streamed_result_when_the_tool_ends_then_the_open_and_the_comple
 async fn given_a_discarded_response_when_the_next_client_answers_then_the_copy_and_the_thread_hold_only_the_kept_response()
  {
     let rig = Rig::new();
-    let silent = Scripted::new(vec![Reply::text("lost words")]);
+    // The first client fails after its response was opened: the open
+    // response is discarded.
+    let silent = Scripted::new(vec![Reply::Fail(
+        br_llm_clients_core::ClientError::Transport,
+    )]);
     let kept = Scripted::new(vec![Reply::text("kept words")]);
-    let first = thinking_client(&silent);
+    let first = client(&silent);
     let second = client(&kept);
     let fallback = br_agentic_nodes::FallbackList::new(vec![first, second]).unwrap();
     let node = react_list(&rig, Parts::of(&rig), fallback);
@@ -233,7 +237,6 @@ async fn given_a_discarded_response_when_the_next_client_answers_then_the_copy_a
     let turns = ai_turns(&conversation);
     assert_eq!(turns.len(), 1);
     assert_eq!(responses(turns[0]), vec!["kept words".to_owned()]);
-    assert!(!format!("{conversation:?}").contains("lost words"));
     assert_eq!(
         history_text(&silent.requests()[0]),
         history_text(&kept.requests()[0])

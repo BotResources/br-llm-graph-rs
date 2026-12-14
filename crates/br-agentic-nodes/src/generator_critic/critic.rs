@@ -16,7 +16,6 @@ use crate::ids::{block_id, entry_id, turn_id};
 use crate::seats::Seat;
 use crate::sink::DiscardSink;
 use crate::slot::{Attempt, Slot, drive};
-use crate::thinking::check_thinking;
 use crate::worker::Worker;
 
 fn visible_to_critic(entry: &IncomingEntry) -> bool {
@@ -96,7 +95,7 @@ struct CriticAttempt<'s> {
 }
 
 fn shape_of(client: &ModelClient) -> Result<StructuredShape, Fault> {
-    critic_shape(!client.should_have_thought())
+    critic_shape(!client.thinks_natively())
 }
 
 impl Attempt for CriticAttempt<'_> {
@@ -128,7 +127,6 @@ impl Attempt for CriticAttempt<'_> {
                         .1
                         .map_err(CallFailure::from)
                         .and_then(|response| {
-                            check_thinking(client, &response)?;
                             unwrap_answer(&response).map_err(CallFailure::UnusableAnswer)
                         })
                 }

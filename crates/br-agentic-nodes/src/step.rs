@@ -13,7 +13,6 @@ use crate::ids::{entry_id, turn_id};
 use crate::session::Session;
 use crate::slot::{Attempt, Slot, drive};
 use crate::structure::check_structure;
-use crate::thinking::check_thinking;
 use crate::worker::Worker;
 
 struct StepAttempt<'w, 'a> {
@@ -24,7 +23,6 @@ struct StepAttempt<'w, 'a> {
     tools: Vec<ToolSpec>,
     shape: Option<StructuredShape>,
     timeout: Duration,
-    covered: bool,
 }
 
 impl Attempt for StepAttempt<'_, '_> {
@@ -60,9 +58,6 @@ impl Attempt for StepAttempt<'_, '_> {
                         .1
                         .map_err(CallFailure::from)
                         .and_then(|response| {
-                            if self.covered && !exempt(&response) {
-                                check_thinking(client, &response)?;
-                            }
                             if self.shape.is_some() && !exempt(&response) && self.ends(&response) {
                                 check_structure(&response)?;
                             }
@@ -148,7 +143,6 @@ impl Worker<'_> {
                 tools: self.tools.specs(),
                 shape: self.shape.clone(),
                 timeout: self.timeouts.model_call(),
-                covered: !slot.is_settled(),
             };
             drive(slot, &mut attempt).await?
         };
