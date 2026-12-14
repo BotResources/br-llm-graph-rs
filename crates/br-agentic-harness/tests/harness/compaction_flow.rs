@@ -211,6 +211,18 @@ async fn given_a_refused_summary_call_with_or_without_text_when_the_threshold_is
 }
 
 #[tokio::test]
+async fn given_a_refused_summary_call_that_holds_a_tool_call_when_the_threshold_is_crossed_then_the_report_is_not_made_refused_not_tool_call()
+-> Res {
+    for answer in [
+        Answer::RefusalWithToolCall,
+        Answer::ServedRefusalWithToolCall,
+    ] {
+        assert_eq!(not_made_by(false, answer).await?, NotMadeReason::Refused);
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn given_an_answer_with_no_summary_when_text_or_native_then_the_report_is_not_made_no_summary()
 -> Res {
     assert_eq!(

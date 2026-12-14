@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::sync::Arc;
 
@@ -40,8 +41,13 @@ pub enum Answer {
         usage: u64,
     },
     Refusal,
-    /// A refusal that still holds text: the client gives it as an answer.
+    /// A refusal that still holds text: from core 0.7 the client gives it as `ContentBlocked`.
     RefusalWithText,
+    /// A refusal that holds a tool call: from core 0.7 the client gives it as `ContentBlocked`.
+    RefusalWithToolCall,
+    /// A refusal that holds a tool call, given as a response by a client that does not judge
+    /// the answer before it gives it.
+    ServedRefusalWithToolCall,
     CutText,
     Native {
         summary: String,
@@ -59,6 +65,8 @@ pub enum Answer {
 pub struct Scripted {
     mock: MockClient,
     provider: Option<&'static str>,
+    /// The calls, by their index, whose response is given with the ending `refusal`.
+    served_refusals: BTreeSet<usize>,
 }
 
 impl Scripted {
@@ -87,10 +95,18 @@ impl Scripted {
             ..CapabilitiesSpec::everything()
         })?;
         let mock = MockClient::new(settings, capabilities);
-        for answer in answers {
+        let mut served_refusals = BTreeSet::new();
+        for (index, answer) in answers.into_iter().enumerate() {
+            if matches!(answer, Answer::ServedRefusalWithToolCall) {
+                served_refusals.insert(index);
+            }
             mock.push_reply(reply(answer)?);
         }
-        Ok(Arc::new(Self { mock, provider }))
+        Ok(Arc::new(Self {
+            mock,
+            provider,
+            served_refusals,
+        }))
     }
 
     pub fn requests(&self) -> Vec<ClientRequest> {
@@ -109,7 +125,11 @@ impl Client for Scripted {
         sink: &'a mut dyn StreamSink,
     ) -> BoxFuture<'a, CallOutcome> {
         Box::pin(async move {
-            let outcome = self.mock.call(request, sink).await;
+            let index = self.mock.log().len();
+            let mut outcome = self.mock.call(request, sink).await;
+            if self.served_refusals.contains(&index) {
+                outcome = served_refusal(outcome);
+            }
             let Some(provider) = self.provider else {
                 return outcome;
             };
@@ -132,6 +152,26 @@ impl Client for Scripted {
     }
 }
 
+/// The same response, with the ending `refusal`: what a client that does not judge the answer
+/// gives for a refusal that holds a tool call.
+fn served_refusal(outcome: CallOutcome) -> CallOutcome {
+    let (report, result) = outcome.into_parts();
+    let refused = result.and_then(|response| {
+        ModelResponse::new(
+            response.id(),
+            response.blocks().to_vec(),
+            ResponseEnding::refusal(),
+            response.metadata(),
+        )
+        .map_err(|_| ClientError::Transport)
+    });
+    match refused {
+        Ok(response) => CallOutcome::success(report.clone(), response)
+            .unwrap_or_else(|_| CallOutcome::failure(report, ClientError::Transport)),
+        Err(error) => CallOutcome::failure(report, error),
+    }
+}
+
 fn block_id() -> Result<BlockId, br_llm_messages::Error> {
     BlockId::from_uuid(uuid())
 }
@@ -147,15 +187,20 @@ fn reply(answer: Answer) -> Result<Reply, Box<dyn Error>> {
         Answer::Fails => Reply::failure(ClientError::Transport)
             .model(model)
             .build()?,
-        Answer::TooLong => Reply::failure(ClientError::ContextTooLong { limit: None })
-            .model(model)
-            .build()?,
+        Answer::TooLong => Reply::failure(ClientError::ContextTooLong {
+            limit: None,
+            detail: None,
+        })
+        .model(model)
+        .build()?,
         Answer::Text { text, usage } => {
             Reply::success(sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).text(text))
                 .build()?
         }
         Answer::TextWith { text, usage } => Reply::success(sketch(usage).text(text)).build()?,
-        Answer::ToolCall => Reply::success(sketch(usage).tool_call("lookup", "{}")).build()?,
+        Answer::ToolCall | Answer::ServedRefusalWithToolCall => {
+            Reply::success(sketch(usage).tool_call("lookup", "{}")).build()?
+        }
         Answer::ToolCallOf { usage } => Reply::success(
             sketch(Usage::of_input_tokens(usage).with_output_tokens(0)).tool_call("lookup", "{}"),
         )
@@ -166,6 +211,12 @@ fn reply(answer: Answer) -> Result<Reply, Box<dyn Error>> {
         Answer::RefusalWithText => Reply::success(
             sketch(usage)
                 .text("I will not summarize this.")
+                .ending(ResponseEnding::refusal()),
+        )
+        .build()?,
+        Answer::RefusalWithToolCall => Reply::success(
+            sketch(usage)
+                .tool_call("lookup", "{}")
                 .ending(ResponseEnding::refusal()),
         )
         .build()?,

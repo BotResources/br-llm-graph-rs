@@ -96,19 +96,25 @@ fn is_tool_call(block: &ContentBlock) -> bool {
 }
 
 /// The summary of the answer, and its replay material for a native summary.
+///
+/// A refusal is judged before the blocks: an answer that refuses is `Refused` whatever it holds,
+/// a tool call included. A client of the family gives such an answer as `ContentBlocked` (see
+/// [`unmade_of`]); this rule holds for a client that gives it as a response.
 fn summary_of(
     response: &ModelResponse,
     kind: SummaryKind,
 ) -> Result<(String, Option<ReplayMaterial>), NotMadeReason> {
+    if matches!(
+        response.ending(),
+        ResponseEnding::Refusal { .. } | ResponseEnding::Filtering { .. }
+    ) {
+        return Err(NotMadeReason::Refused);
+    }
     if response.blocks().iter().any(is_tool_call) {
         return Err(NotMadeReason::ToolCall);
     }
-    match response.ending() {
-        ResponseEnding::Refusal { .. } | ResponseEnding::Filtering { .. } => {
-            return Err(NotMadeReason::Refused);
-        }
-        ResponseEnding::OutputExhaustion { .. } => return Err(NotMadeReason::OutputExhausted),
-        _ => {}
+    if matches!(response.ending(), ResponseEnding::OutputExhaustion { .. }) {
+        return Err(NotMadeReason::OutputExhausted);
     }
     match kind {
         SummaryKind::Native => response
@@ -206,13 +212,15 @@ pub(crate) async fn summarize(
     })
 }
 
-/// A client of the family judges an answer before it gives it: a refusal or a filtering with
-/// nothing to show is `ContentBlocked`, and an answer with no content is `ReplyUnusable`. Both
-/// are answers of the model, not faults, so they give the reasons the answer would give.
+/// A client of the family judges an answer before it gives it: from `br-llm-clients-core` 0.7 a
+/// refusal is always `ContentBlocked`, whatever it holds (text, a tool call or a structured
+/// value), and an answer with no content is `ReplyUnusable`. Both are answers of the model, not
+/// faults, so they give the reasons the answer would give. The detail of the provider is not
+/// carried: the report `Refused` holds no detail.
 fn unmade_of(error: ClientError) -> Unmade {
     match error {
-        ClientError::ContentBlocked => Unmade::NotMade(NotMadeReason::Refused),
-        ClientError::ReplyUnusable { ending } => Unmade::NotMade(match ending {
+        ClientError::ContentBlocked { .. } => Unmade::NotMade(NotMadeReason::Refused),
+        ClientError::ReplyUnusable { ending, .. } => Unmade::NotMade(match ending {
             ResponseEnding::OutputExhaustion { .. } => NotMadeReason::OutputExhausted,
             ResponseEnding::Refusal { .. } | ResponseEnding::Filtering { .. } => {
                 NotMadeReason::Refused
