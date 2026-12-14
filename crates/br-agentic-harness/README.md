@@ -67,9 +67,10 @@ How a runner wires it:
 - The measure, at each read of a run whose policy holds a threshold (a read starts with the batch that has no cursor): the input tokens of the last kept call (in the client family they already hold the cache read and cache write tokens, so these are not added again; the output tokens are not added, the answer is counted as text written since), plus the characters of what the history adapter saw written since and of the items of this read, divided by four. The characters are those of the text a client sends for the entries, as core renders them (`render_history`): the text of the messages, the name and arguments of a tool call, the content of a tool result, a summary, the thinking where it is sent; ids and keys do not count. For a mail item they are its subject, body and attachment names. No kept call, or no usage: no measure.
 - Above the threshold, the read makes one summary call on the kept client: the kept request's system prompt, tools and thread followed by the entries written since, plain output, and the instruction (base, then `## Additional instructions` and the custom text). Native (`with_compaction`) when the client's capabilities declare compaction, else text (`with_last_user_text` and `with_tool_calls_forbidden`). Its own sink discards every delta.
 - The compaction entry (summary, `covers_up_to` the last entry of that thread that is not a turn closure, replay material and producer for a native summary) is the first item of the read, before the mail; it comes again at each read until the node marks it. `Stored` is reported when the node writes it through the history adapter; an entry never written by `close` is `Failed`. After `NotMade` or `Failed` the run makes no other summary call; after a mark it measures again from a later call. A call that fails (a context too long included) keeps no usage, so it starts no compaction. A compaction never fails the read.
+- An answer that gives no summary is `NotMade`, judged in this order: a refusal or a filtering is `Refused` whatever the answer holds, a tool call included (a client of `br-llm-clients-core` 0.7 gives every refusal as `ContentBlocked`, which is `Refused` too; the report holds no detail); then a tool call is `ToolCall` (the tool is not run); then an answer cut by the output limit is `OutputExhausted` (`ReplyUnusable` after the output limit too), also when it holds text or a compaction block; then an answer with no text (text summary) or no compaction block (native summary) is `NoSummary`. Any other client error is `Failed` with the error.
 - The order call reads the thread, takes the prompt and the tools (with the mail tools) of the agent, projects the thread for the agent, makes the summary call on the given client, adds the compaction entry as the first entry of the given AI turn, and closes that turn completed. A projection that holds nothing for the agent is `NothingToSummarize`, with no call: no entry after its latest compaction entry, turn closures aside (the same rule holds during a run).
 
-## Not in 0.2
+## Not in this version
 
 The box tools (run, read, write, list), the description of the box in the prompt, the skill files in the box and the list of skills in the prompt. The harness builds no sandbox tool and no skills tool.
 
@@ -109,10 +110,10 @@ RunContext { instance, thread, agent, author, conversation }
 Not on crates.io. Pin the git tag with the matching `version` beside it, and pin the other libraries on the same git URLs and tags as this crate, or the types split in two copies:
 
 ```toml
-br-agentic-harness = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness", tag = "br-agentic-harness/v0.3.0", version = "0.3.0" }
-br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.3.0", version = "0.3.0" }
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.4.0", version = "0.4.0" }
+br-agentic-harness = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness", tag = "br-agentic-harness/v0.4.0", version = "0.4.0" }
+br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.4.0", version = "0.4.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.5.0", version = "0.5.0" }
 br-graph-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-graph-contract", tag = "br-graph-contract/v0.1.0", version = "0.1.0" }
-br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.6.0", version = "0.6.0" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.7.0", version = "0.7.0" }
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.2.0", version = "2.2.0" }
 ```

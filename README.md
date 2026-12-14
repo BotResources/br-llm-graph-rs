@@ -281,7 +281,7 @@ The logic of the harness of an agentic node: it fills the history, prompt, tools
 
 ```toml
 [dependencies]
-br-agentic-harness = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness", tag = "br-agentic-harness/v0.3.0", version = "0.3.0" }
+br-agentic-harness = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness", tag = "br-agentic-harness/v0.4.0", version = "0.4.0" }
 ```
 
 ## br-agentic-nodes

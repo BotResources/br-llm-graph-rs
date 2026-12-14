@@ -6,6 +6,16 @@ All notable changes to `br-agentic-harness` are documented here. The git tag
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
+## 0.4.0 - 2026-12-14
+
+Breaking minor (a new line in major 0), to the sealed intent of minor 0.4: it follows `br-agentic-harness-contract` 0.4, `br-agentic-contract` 0.5 and `br-llm-clients-core` 0.7. Moves to `br-agentic-harness-contract` 0.4.0, `br-agentic-contract` 0.5.0 and `br-llm-clients-core` 0.7.0; tests on `br-llm-clients-mock` 0.8.0 and `br-agentic-nodes` 0.6.0. `br-llm-messages` stays 2.2.0 and `br-graph-contract` 0.1.0.
+
+### Changed
+
+- A summary answer that refuses is `NotMade(Refused)` whatever it holds, a tool call included: the ending is judged before the blocks. 0.3 gave `NotMade(ToolCall)` for a refusal that held a tool call. A client of core 0.7 gives every refusal as `ContentBlocked`, which already gave `Refused`; this rule holds for a client that gives the refusal as a response. Breaking in behaviour.
+- `ContentBlocked` and `ReplyUnusable` of core 0.7 carry a field (`detail`, `max_output_tokens`); the reasons they give do not change, and the report `Refused` holds no detail.
+- Depends on `br-agentic-harness-contract` 0.4, `br-agentic-contract` 0.5 and `br-llm-clients-core` 0.7. Breaking: code that gives it a type of `br-agentic-contract` 0.4, of `br-agentic-harness-contract` 0.3 or of `br-llm-clients-core` 0.6 no longer compiles.
+
 ## 0.3.0 - 2026-12-02
 
 Breaking minor 0.3, to the sealed intent of minor 0.3: compaction. Moves to `br-agentic-harness-contract` 0.3.0, `br-agentic-contract` 0.4.0, `br-llm-messages` 2.2.0 and `br-llm-clients-core` 0.6.0; tests on `br-llm-clients-mock` 0.7.0 and `br-agentic-nodes` 0.5.0.

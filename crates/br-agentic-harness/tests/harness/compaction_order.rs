@@ -142,6 +142,33 @@ async fn given_an_order_whose_answer_is_a_tool_call_when_it_runs_then_nothing_is
 }
 
 #[tokio::test]
+async fn given_an_order_whose_answer_refuses_and_holds_a_tool_call_when_it_runs_then_the_report_is_not_made_refused_and_nothing_is_written()
+-> Res {
+    for answer in [
+        Answer::RefusalWithToolCall,
+        Answer::ServedRefusalWithToolCall,
+    ] {
+        let rig = rig_with_a_reply(vec![answer]).await?;
+        let turn = TurnId::from_uuid(uuid())?;
+
+        let report = compact(&rig, turn).await?;
+
+        assert!(
+            matches!(
+                report,
+                CompactionReport::NotMade {
+                    reason: NotMadeReason::Refused
+                }
+            ),
+            "{report:?}"
+        );
+        let conversation = rig.history.read(&rig.world.thread).await?;
+        assert!(conversation.turn(&turn).is_err());
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn given_an_order_whose_call_fails_when_it_runs_then_the_report_is_failed() -> Res {
     let rig = rig_with_a_reply(vec![Answer::Fails]).await?;
 
