@@ -8,6 +8,14 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-14
+
+Breaking minor (a new line in major 0), to the intent of minor 0.5. It follows `br-llm-clients-core` 0.7 and `br-llm-messages` 2.2. No code change.
+
+### Changed
+
+- Depends on `br-llm-clients-core` 0.7 (was 0.6). The types of that library in the public API (`StreamSink` of the response stream, `ToolSpec` of `Tool::new`, `StructuredShape` of the output schema port) are the ones of 0.7. Two versions of `br-llm-clients-core` give two copies of these types: a node or a runner on `br-llm-clients-core` 0.7 needs this version, and code that gives a type of `br-llm-clients-core` 0.6 to this library no longer compiles.
+
 ## 0.4.0 - 2026-12-02
 
 Breaking minor (a new line in major 0), to the intent of minor 0.4. It follows `br-llm-messages` 2.2 and `br-llm-clients-core` 0.6.
