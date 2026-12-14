@@ -8,7 +8,7 @@ the `## X.Y.Z` prefix to decide whether a version ships.
 
 ## 0.6.0 - 2026-12-14
 
-Breaking minor (a new line in major 0), to the intent of minor 0.6. It follows `br-agentic-contract` 0.4, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.7.
+Breaking minor (a new line in major 0), to the intent of minor 0.6. It follows `br-agentic-contract` 0.5, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.7.
 
 ### Breaking
 
@@ -16,6 +16,7 @@ Breaking minor (a new line in major 0), to the intent of minor 0.6. It follows `
 - `ModelClient::should_have_thought` is renamed `ModelClient::thinks_natively`.
 - `ThinkingExpectation` keeps its two values, `Expected` and `NotExpected`, and now drives the shape of the critic answer only. `Expected`: the model reasons natively when it needs to; the answer is `{is_validated, message}`, with no `thinking` field. `NotExpected`: the model does not reason natively; the answer has a required `thinking` field first, where the node asks for the chain of thought of the model, then `is_validated` and `message`.
 - Depends on `br-llm-clients-core` 0.7 (was 0.6): its `ClientError` variants carry the provider's detail.
+- Depends on `br-agentic-contract` 0.5 (was 0.4), which follows `br-llm-clients-core` 0.7: the ports and types of the contract that the public API names are those of 0.5. The tests use `br-llm-clients-mock` 0.8 (dev-dependency, was 0.7), built on `br-llm-clients-core` 0.7.
 
 ### Changed
 
