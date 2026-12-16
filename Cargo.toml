@@ -10,7 +10,5 @@ repository = "https://github.com/BotResources/br-llm-graph-rs"
 
 [patch."https://github.com/BotResources/br-llm-graph-rs"]
 br-graph-contract = { path = "crates/br-graph-contract" }
-# br-agentic-contract and br-agentic-harness-contract are out of this table
-# while the patches that follow br-llm-clients-core 0.8 ship one wave at a time:
-# a local 0.5.1 answers a pin on 0.5.0, so a crate still on core 0.7 would get
-# the types of core 0.8. They come back with br-agentic-harness 0.4.1.
+br-agentic-contract = { path = "crates/br-agentic-contract" }
+br-agentic-harness-contract = { path = "crates/br-agentic-harness-contract" }
