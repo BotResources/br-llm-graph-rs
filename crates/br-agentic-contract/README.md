@@ -152,5 +152,5 @@ Left to the implementer, as the intent states: a tool is safe to call from sever
 Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-graph-contract`, `br-llm-messages` and `br-llm-clients-core` on the same git URLs and tags:
 
 ```toml
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.5.0", version = "0.5.0" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.5.1", version = "0.5.1" }
 ```
