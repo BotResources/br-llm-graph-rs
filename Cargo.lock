@@ -13,6 +13,18 @@ dependencies = [
 
 [[package]]
 name = "br-agentic-contract"
+version = "0.5.0"
+source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-contract%2Fv0.5.0#52fcf9c67e3f7017e4ac72f1862c7b02885a634c"
+dependencies = [
+ "br-graph-contract",
+ "br-llm-clients-core 0.7.0",
+ "br-llm-messages 2.2.0",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "br-agentic-contract"
 version = "0.5.1"
 dependencies = [
  "br-graph-contract",
@@ -28,8 +40,8 @@ dependencies = [
 name = "br-agentic-harness"
 version = "0.4.0"
 dependencies = [
- "br-agentic-contract",
- "br-agentic-harness-contract",
+ "br-agentic-contract 0.5.0",
+ "br-agentic-harness-contract 0.4.0 (git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-harness-contract%2Fv0.4.0)",
  "br-agentic-nodes 0.6.0 (git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-nodes%2Fv0.6.0)",
  "br-graph-contract",
  "br-llm-clients-core 0.7.0",
@@ -44,7 +56,7 @@ dependencies = [
 name = "br-agentic-harness-contract"
 version = "0.4.0"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.5.0",
  "br-llm-clients-core 0.7.0",
  "br-llm-messages 2.2.0",
  "serde",
@@ -54,10 +66,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "br-agentic-harness-contract"
+version = "0.4.0"
+source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-harness-contract%2Fv0.4.0#724691bf0546cdd66dfa60d8db171e8d0fbc2c5f"
+dependencies = [
+ "br-agentic-contract 0.5.0",
+ "br-llm-clients-core 0.7.0",
+ "br-llm-messages 2.2.0",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
 name = "br-agentic-nodes"
 version = "0.6.0"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.5.0",
  "br-graph-contract",
  "br-llm-clients-core 0.7.0",
  "br-llm-clients-mock 0.8.0",
@@ -74,7 +98,7 @@ name = "br-agentic-nodes"
 version = "0.6.0"
 source = "git+https://github.com/BotResources/br-llm-graph-rs?tag=br-agentic-nodes%2Fv0.6.0#1533aa5d8a885848bc12c3d92ee623401c1f0448"
 dependencies = [
- "br-agentic-contract",
+ "br-agentic-contract 0.5.0",
  "br-graph-contract",
  "br-llm-clients-core 0.7.0",
  "br-llm-messages 2.2.0",
