@@ -6,6 +6,14 @@ All notable changes to `br-agentic-nodes` are documented here. The git tag
 Release headings have the form `## X.Y.Z - date` — the release pipeline greps
 the `## X.Y.Z` prefix to decide whether a version ships.
 
+## 0.6.1 - 2026-12-16
+
+Patch of the line 0.6. It follows `br-llm-clients-core` 0.8. No code change.
+
+### Changed
+
+- Depends on `br-llm-clients-core` 0.8.0 and `br-agentic-contract` 0.5.1, each pinned by its git tag. An importer that names a type of these libraries moves its own pins to the same tags with this version: two versions of one library give two copies of its types.
+
 ## 0.6.0 - 2026-12-14
 
 Breaking minor (a new line in major 0), to the intent of minor 0.6. It follows `br-agentic-contract` 0.5, `br-llm-messages` 2.2 and `br-llm-clients-core` 0.7.

@@ -159,11 +159,11 @@ The tests `mark_after_stored`, `lifecycle_order`, `lifecycle_open`, `lifecycle_i
 
 ## Install
 
-Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract`, `br-llm-clients-core` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies. Version 0.4 follows `br-agentic-contract` 0.5 and `br-llm-clients-core` 0.7: the contract types it names or re-exports and the `Client` of the compaction order call are those of these versions, and a type of `br-agentic-contract` 0.4 or of `br-llm-clients-core` 0.6 does not fit.
+Not on crates.io. Pin the git tag with the matching `version` beside it, and pin `br-agentic-contract`, `br-llm-clients-core` and `br-llm-messages` on the same git URLs and tags as this crate, or the types split in two copies. Version 0.4.1 follows `br-agentic-contract` 0.5.1 and `br-llm-clients-core` 0.8: the contract types it names or re-exports and the `Client` of the compaction order call are those of these versions, and a type of `br-agentic-contract` 0.4 or of `br-llm-clients-core` 0.6 does not fit.
 
 ```toml
-br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.4.0", version = "0.4.0" }
-br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.5.0", version = "0.5.0" }
-br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.7.0", version = "0.7.0" }
+br-agentic-harness-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-harness-contract", tag = "br-agentic-harness-contract/v0.4.1", version = "0.4.1" }
+br-agentic-contract = { git = "https://github.com/BotResources/br-llm-graph-rs", package = "br-agentic-contract", tag = "br-agentic-contract/v0.5.1", version = "0.5.1" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.8.0", version = "0.8.0" }
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", package = "br-llm-messages", tag = "br-llm-messages/v2.2.0", version = "2.2.0" }
 ```
